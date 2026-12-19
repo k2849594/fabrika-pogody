@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Фабрика погоды</title>
+<meta name="claude:search" content="Игра-конструктор «Фабрика погоды»: игрок смешивает температуру, влажность и давление ползунками и получает погодные явления — дождь, туман, грозу, метель, град, ветер и другие. Живая нарисованная сцена с домиком и деревом меняется под погоду. Есть свободная лаборатория, коллекция из 16 открытий и режим заказов с подсказками и очками. Похоже на обучающий симулятор погоды или алхимию-крафт. Ставится на телефон как приложение и работает без интернета.">
+<meta name="theme-color" content="#2f7fd0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Погода">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#2f7fd0,#0b1622);--panel:light-dark(#ffffff,#132233);--ink:light-dark(#0e1c2b,#e8eef4);--soft:light-dark(#5a6b7c,#9fb0c0);--line:light-dark(#dde5ec,#22364a);--acc:#ff4d2e;--ok:#1f9d55;--chip:light-dark(#eef3f7,#1b2d40)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;background:var(--bg);color:var(--ink);font:16px/1.5 "Golos Text",system-ui,sans-serif;overflow-x:clip}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding:max(18px,env(safe-area-inset-top)) max(4vw,16px,env(safe-area-inset-right)) 6px max(4vw,16px,env(safe-area-inset-left));color:#fff;max-width:1320px;margin:auto}
+h1{font:400 clamp(30px,5vw,48px)/1.05 "Russo One",sans-serif;margin:0;letter-spacing:.5px}
+.stats{display:flex;gap:10px;flex-wrap:wrap}
+.stat{background:rgba(255,255,255,.16);border-radius:12px;padding:6px 14px;font-weight:600}
+.stat b{font:400 22px "Russo One",sans-serif;margin-right:4px}
+main{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:18px;padding:12px max(4vw,16px,env(safe-area-inset-right)) 20px max(4vw,16px,env(safe-area-inset-left));max-width:1320px;margin:auto}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+.scene{border-radius:20px;overflow:hidden;background:#0f1c2a;box-shadow:0 10px 30px rgba(0,0,0,.25);display:flex;flex-direction:column;align-self:start}
+.view{aspect-ratio:16/10;background:#87bde8}
+canvas#sky{display:block;width:100%;height:100%}
+.plate{color:#fff;padding:12px 16px 14px}
+.plate h2{font:400 clamp(22px,3.4vw,34px)/1.1 "Russo One",sans-serif;margin:0 0 4px}
+.plate p{margin:0;font-size:15px;line-height:1.4;color:#c9d6e2;max-width:62ch}
+.panel{background:var(--panel);border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:8px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.tabs{margin-bottom:4px;display:grid;grid-template-columns:1fr 1fr;background:var(--chip);border-radius:12px;padding:4px;gap:4px}
+.tabs button{border:0;background:transparent;color:var(--ink);font:600 16px "Golos Text",sans-serif;min-height:44px;border-radius:9px;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--panel);box-shadow:0 1px 4px rgba(0,0,0,.15)}
+.el{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:baseline;gap:0 8px}
+.el label{font-weight:700}
+.el .val{font:400 22px "Russo One",sans-serif}
+.el .word{color:var(--soft);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.el input{grid-column:1/-1}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent;cursor:pointer;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:14px;border-radius:8px;background:var(--tr)}
+input[type=range]::-moz-range-track{height:14px;border-radius:8px;background:var(--tr)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-8px;border-radius:50%;background:#fff;border:4px solid var(--ink);box-shadow:0 2px 6px rgba(0,0,0,.3)}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:4px solid var(--ink)}
+input[type=range]:focus-visible{outline:3px solid var(--acc);outline-offset:2px;border-radius:8px}
+#t{--tr:linear-gradient(90deg,#3b6fd6,#9fd3f5 40%,#ffe27a 70%,#ff5a2e)}
+#h{--tr:linear-gradient(90deg,#f1d9a8,#bfe0f5 50%,#1f6fc2)}
+#p{--tr:linear-gradient(90deg,#5b3fa8,#9aa7b8 55%,#e9eef3)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:0;border-radius:12px;min-height:44px;padding:0 16px;font:600 15px "Golos Text",sans-serif;cursor:pointer;background:var(--chip);color:var(--ink)}
+.btn.main{background:var(--acc);color:#fff}
+.btn:focus-visible,.tabs button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.btn:disabled{opacity:.45;cursor:default}
+.order{border:2px dashed var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.order .who{color:var(--soft);font-size:14px}
+.order .task{font-weight:600;font-size:17px}
+.order .target{font:400 22px "Russo One",sans-serif;color:var(--acc)}
+.cond{display:flex;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:8px;background:var(--chip);font-size:15px}
+.cond.yes{background:color-mix(in srgb,var(--ok) 18%,var(--chip))}
+.cond .m{font-weight:700}
+.cond.yes .m{color:var(--ok)}
+.done{background:var(--ok);color:#fff;border-radius:12px;padding:12px 14px;font-weight:600}
+.lab-note{color:var(--soft);font-size:14px;line-height:1.4;margin:4px 0 0}
+.row .btn{flex:1 1 auto}
+@media(max-width:600px){header{padding-top:max(12px,env(safe-area-inset-top))}h1{font-size:28px}.stat{padding:4px 10px;font-size:14px}.stat b{font-size:18px}main{gap:12px;padding-top:8px}.view{aspect-ratio:16/9}.plate{padding:10px 14px 12px}.plate p{font-size:14px}}
+section.col{max-width:1320px;margin:auto;padding:6px max(4vw,16px,env(safe-area-inset-right)) 40px max(4vw,16px,env(safe-area-inset-left))}
+section.col h3{color:#fff;font:400 26px "Russo One",sans-serif;margin:10px 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:12px}
+.card{background:var(--panel);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.card .sw{height:58px;display:flex;align-items:center;padding:0 14px;font:400 19px "Russo One",sans-serif;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.45)}
+.card .tx{padding:10px 14px 12px;font-size:14px;color:var(--soft)}
+.card{position:relative}
+.card.locked .sw{height:auto;min-height:84px;gap:12px;padding:12px 14px;background:radial-gradient(circle at 1px 1px,rgba(255,255,255,.13) 1px,transparent 1.5px) 0 0/14px 14px,linear-gradient(160deg,#3a4d63,#1f2b3a)!important;text-shadow:none}
+.card.locked .sw svg{flex:none;width:58px;height:46px;animation:bob 3s ease-in-out infinite}
+.card.locked:nth-child(2n) .sw svg{animation-delay:-1.4s}
+@keyframes bob{50%{transform:translateY(-4px) rotate(-3deg)}}
+.lk{display:flex;flex-direction:column;gap:2px}
+.lk small{font:600 13px "Golos Text",sans-serif;color:#9fb4c9}
+.lk b{font:700 17px/1.2 "Golos Text",sans-serif;color:#fff}
+.card.locked .tx{padding-bottom:38px}
+.card.locked .tx i{font-style:normal;font-weight:700;color:var(--ink)}
+.stamp{position:absolute;right:12px;bottom:8px;transform:rotate(-7deg);border:2px solid var(--acc);color:var(--acc);border-radius:6px;padding:0 7px;background:var(--panel);font:700 13px/1.5 "Golos Text",sans-serif;opacity:.85}
+@media(prefers-reduced-motion:reduce){.card.locked .sw svg{animation:none}}
+.card.new{outline:3px solid var(--acc)}
+#toast{visibility:hidden;position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translate(-50%,140%);background:var(--acc);color:#fff;padding:12px 20px;border-radius:14px;font-weight:700;transition:transform .3s,visibility .3s;z-index:9;max-width:calc(100% - 32px);text-align:center}
+#toast.on{transform:translate(-50%,0);visibility:visible}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+footer{color:rgba(255,255,255,.8);font-size:14px;text-align:center;padding:0 16px max(28px,env(safe-area-inset-bottom))}
+</style>
+</head>
+<body>
+<header>
+  <h1>Фабрика погоды</h1>
+  <div class="stats">
+    <div class="stat"><b id="sFound">0</b>из <span id="sTotal">16</span> открыто</div>
+    <div class="stat"><b id="sScore">0</b>очков</div>
+  </div>
+</header>
+
+<main>
+  <div class="scene">
+    <div class="view"><canvas id="sky" aria-label="Сцена с погодой"></canvas></div>
+    <div class="plate"><h2 id="phName">…</h2><p id="phDesc"></p></div>
+  </div>
+
+  <div class="panel">
+    <div class="tabs" role="tablist">
+      <button id="tabLab" role="tab" aria-selected="true">Лаборатория</button>
+      <button id="tabOrd" role="tab" aria-selected="false">Заказы</button>
+    </div>
+
+    <div class="el">
+      <label for="t">Температура</label><span class="word" id="tw"></span><span class="val" id="tv"></span>
+      <input type="range" id="t" min="-30" max="40" step="1">
+    </div>
+    <div class="el">
+      <label for="h">Влажность</label><span class="word" id="hw"></span><span class="val" id="hv"></span>
+      <input type="range" id="h" min="0" max="100" step="1">
+    </div>
+    <div class="el">
+      <label for="p">Давление</label><span class="word" id="pw"></span><span class="val" id="pv"></span>
+      <input type="range" id="p" min="960" max="1050" step="1">
+    </div>
+
+    <div id="labBox">
+      <p class="lab-note">Двигайте ползунки и ищите сочетания. Подержите явление пару секунд, и оно попадёт в коллекцию.</p>
+      <div class="row" style="margin-top:8px">
+        <button class="btn main" id="rnd">Случайный замес</button>
+        <button class="btn" id="reset">Начать заново</button>
+      </div>
+    </div>
+
+    <div id="ordBox" hidden>
+      <div class="order" id="order"></div>
+    </div>
+  </div>
+</main>
+
+<section class="col">
+  <h3>Коллекция явлений</h3>
+  <div class="grid" id="grid"></div>
+</section>
+<footer>Правила упрощены для игры, но порядок величин близок к настоящей погоде: давление в гектопаскалях, норма около 1013 гПа.</footer>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+// ---------- данные ----------
+const P=[
+ {id:'storm',z:'Шумит, сверкает, выбивает пробки',n:'Гроза',t:[22,40],h:[80,100],p:[960,1000],sky:['#262e3a','#56606e'],cloud:1,dark:.9,pr:'rain',bolt:1,
+  d:'Тёплый влажный воздух стремительно поднимается при низком давлении, растут кучево-дождевые облака, и в них копится электричество.',
+  q:'Жарко, сыро, давление падает',o:['Фотограф','Нужна гроза с молниями для обложки журнала.']},
+ {id:'hail',z:'Падает сверху, стучит, мнёт машины',n:'Град',t:[12,21],h:[85,100],p:[960,995],sky:['#3f4955','#7b8692'],cloud:1,dark:.75,pr:'hail',
+  d:'В мощном облаке капли подбрасывает восходящими потоками туда, где холодно, и они обрастают льдом слой за слоем.',
+  q:'Тепло, но не жарко; очень сыро; давление совсем низкое',o:['Страховая компания','Проверяем новые крыши на прочность. Нужен град.']},
+ {id:'blizzard',z:'Не видно даже собственного носа',n:'Метель',t:[-30,-5],h:[70,100],p:[960,990],sky:['#8f9cab','#d3dbe3'],cloud:1,dark:.35,pr:'blizzard',fog:.35,
+  d:'Глубокий циклон зимой: сильный ветер поднимает и несёт снег, видимость падает почти до нуля.',
+  q:'Мороз, влажно и очень низкое давление',o:['Полярная экспедиция','Тренируемся перед походом. Нужна настоящая метель.']},
+ {id:'dust',z:'Песок в ботинках и в бутербродах',n:'Пыльная буря',t:[28,40],h:[0,20],p:[960,995],sky:['#a8652f','#e2b06c'],cloud:0,pr:'dust',fog:.35,fogC:'#d9a866',
+  d:'Сухая горячая почва и сильный ветер из-за низкого давления поднимают в воздух тонны пыли.',
+  q:'Жара, сушь и низкое давление',o:['Киностудия','Снимаем фильм о пустыне. Нужна пыльная буря.']},
+ {id:'wind',z:'Уносит шляпы и плохое настроение',n:'Сильный ветер',h:[0,59],p:[960,995],sky:['#4f98d6','#c2e2f6'],cloud:.55,dark:.1,sun:1,pr:'wind',
+  d:'Воздух всегда течёт из области высокого давления в область низкого. Чем глубже провал давления, тем сильнее ветер.',
+  q:'Давление очень низкое, а воздух не слишком влажный',o:['Яхт-клуб','Открываем сезон регат. Нужен сильный ветер.']},
+ {id:'ice',z:'Бесплатный каток, но без спроса',n:'Ледяной дождь',t:[-3,0],h:[85,100],p:[960,1009],sky:['#6c7a89','#adb8c3'],cloud:1,dark:.45,pr:'rain',glaze:1,
+  d:'Капли переохлаждены и замерзают, едва коснувшись земли, проводов и веток, покрывая всё ледяной коркой.',
+  q:'Около нуля, очень сыро, давление пониженное',o:['Дорожная служба','Испытываем новые реагенты. Нужен ледяной дождь.']},
+ {id:'snow',z:'Дворники уже нервничают',n:'Снегопад',t:[-30,0],h:[75,100],p:[960,1009],sky:['#8b98a6','#d2dae2'],cloud:1,dark:.3,pr:'snow',
+  d:'Влага в облаках при морозе превращается в ледяные кристаллы, которые слипаются в снежинки.',
+  q:'Холод, влажно, давление пониженное',o:['Детский сад','К утреннику нужен пушистый снегопад.']},
+ {id:'rain',z:'Зонтики, на выход!',n:'Дождь',t:[1,40],h:[80,100],p:[960,1004],sky:['#56626f','#97a2ad'],cloud:1,dark:.55,pr:'rain',
+  d:'При низком давлении влажный воздух поднимается, остывает, и пар собирается в капли, которые становятся слишком тяжёлыми.',
+  q:'Плюсовая температура, сыро, давление ниже нормы',o:['Фермеры','Поля пересохли. Нужен хороший дождь.']},
+ {id:'drizzle',z:'Дождь, который стесняется',n:'Морось',t:[1,15],h:[85,100],p:[1005,1014],sky:['#828d9b','#b7c0c9'],cloud:1,dark:.35,pr:'drizzle',fog:.15,
+  d:'Из низких слоистых облаков сыплются крошечные капли: давление почти нормальное, и сильного дождя не получается.',
+  q:'Прохладно, очень сыро, давление около нормы',o:['Городской парк','Освежите газоны мелкой моросью.']},
+ {id:'fog',z:'Где-то здесь потерялся ёжик',n:'Туман',t:[-1,18],h:[92,100],p:[1012,1050],sky:['#b5bec7','#e0e5e9'],cloud:.2,fog:.82,
+  d:'Воздух у земли насыщен паром до предела, и в безветрии при высоком давлении влага висит мельчайшими капельками.',
+  q:'Не жарко, влажность почти предельная, штиль',o:['Морской порт','Тестируем новые маяки. Нужен густой туман.']},
+ {id:'rime',z:'Деревья в сахарной пудре',n:'Иней',t:[-30,-2],h:[85,100],p:[1015,1050],sky:['#a3b3c2','#e2eaf1'],cloud:.15,fog:.5,frostTree:1,
+  d:'В тихую морозную погоду пар оседает прямо в лёд на ветках и проводах, минуя жидкую стадию.',
+  q:'Мороз, сыро, тихо и высокое давление',o:['Художник','Пишу зимний пейзаж. Нужен иней на деревьях.']},
+ {id:'heat',z:'Плавится асфальт и мороженое',n:'Зной',t:[32,40],h:[0,35],p:[1010,1050],sky:['#3f97dd','#f6e0a0'],cloud:0,sun:2,
+  d:'Антициклон: высокое давление разгоняет облака, сухой воздух прогревается солнцем день за днём.',
+  q:'Очень жарко, сухо, давление выше нормы',o:['Пляжный курорт','Открываем сезон. Нужен настоящий зной.']},
+ {id:'frost',z:'Нос краснеет за три секунды',n:'Трескучий мороз',t:[-30,-20],h:[0,50],p:[1025,1050],sky:['#2b78cf','#d3e9fb'],cloud:0,sun:1,
+  d:'Зимний антициклон: ясное небо, ночью земля отдаёт тепло в космос, и воздух выстывает до сильных морозов.',
+  q:'Лютый холод, сухо, очень высокое давление',o:['Ледовый каток','Озеро должно промёрзнуть. Нужен трескучий мороз.']},
+ {id:'overcast',z:'Солнце взяло выходной',n:'Пасмурно',h:[65,100],sky:['#798593','#b2bcc6'],cloud:1,dark:.3,
+  d:'Влаги хватает на сплошной слой облаков, но не на осадки: небо серое и ровное.',
+  q:'Достаточно влажно, но ничего не выпадает',o:['Фотостудия','Нужен мягкий свет без теней. Сделайте пасмурно.']},
+ {id:'clear',z:'Ни облачка. Подозрительно',n:'Ясно',h:[0,44],p:[1015,1050],sky:['#2b84d6','#a8d7f7'],cloud:.1,sun:1,
+  d:'Высокое давление: воздух опускается, нагревается и высыхает, поэтому облака не образуются.',
+  q:'Сухо и давление высокое',o:['Обсерватория','Ночью наблюдаем звёзды. Нужно ясное небо.']},
+ {id:'partly',z:'Ни то ни сё, зато уютно',n:'Переменная облачность',sky:['#4791d4','#bfe0f5'],cloud:.45,sun:1,
+  d:'Обычная погода: облака то закрывают, то открывают солнце. Попробуйте сдвинуть элементы к крайним значениям.',
+  q:'Обычная погода без крайностей',o:null}
+];
+const K=['t','h','p'];
+const EL={t:{n:'Температура',u:' °C'},h:{n:'Влажность',u:' %'},p:{n:'Давление',u:' гПа'}};
+const byId=Object.fromEntries(P.map(r=>[r.id,r]));
+const fmt=(k,v)=>(k==='t'&&v>0?'+':'')+v+EL[k].u;
+const words={
+ t:v=>v<=-15?'лютый холод':v<=-1?'мороз':v<=10?'прохладно':v<=24?'тепло':v<=31?'жарко':'зной',
+ h:v=>v<20?'очень сухо':v<45?'сухо':v<65?'умеренно':v<85?'влажно':'насыщено влагой',
+ p:v=>v<990?'очень низкое, циклон':v<1005?'пониженное':v<1020?'около нормы':'высокое, антициклон'
+};
+const inR=(r,s)=>K.every(k=>!r[k]||(s[k]>=r[k][0]&&s[k]<=r[k][1]));
+const match=s=>P.find(r=>inR(r,s));
+const rng=(k,r)=>{const[a,b]=r[k],lo={t:-30,h:0,p:960}[k],hi={t:40,h:100,p:1050}[k];
+  return a<=lo?'до '+fmt(k,b):b>=hi?'от '+fmt(k,a):fmt(k,a)+' … '+fmt(k,b)};
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+
+// ---------- состояние ----------
+const fresh=()=>({t:15,h:50,p:1013,found:[],score:0,mode:'lab',ol:shuffle(P.filter(r=>r.o).map(r=>r.id)),oi:0,hints:0,done:false,newId:null});
+let S;
+const save=()=>{try{localStorage.setItem('wf-v1',JSON.stringify(S))}catch(e){}};
+const $=i=>document.getElementById(i);
+const cv=$('sky'),cx=cv.getContext('2d');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let cur=null,since=0,W=0,H=0,toastT;
+
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2600)}
+
+function renderStats(){$('sFound').textContent=S.found.length;$('sTotal').textContent=P.length;$('sScore').textContent=S.score}
+
+const MYST=`<svg viewBox="0 0 58 46" aria-hidden="true"><path d="M14 40a10 10 0 0 1-1-20 13 13 0 0 1 25-5 10 10 0 0 1 12 10 8 8 0 0 1-2 15z" fill="#e8eef4"/><path d="M14 40h34a8 8 0 0 0 7-5H9a10 10 0 0 0 5 5z" fill="#b9c7d4"/><path d="M19 27q3 3 6 0M33 27q3 3 6 0" stroke="#3a4d63" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="17" cy="32" r="2.4" fill="#ff9c8a" opacity=".7"/><circle cx="41" cy="32" r="2.4" fill="#ff9c8a" opacity=".7"/><text x="47" y="12" font-family="Russo One,sans-serif" font-size="15" fill="#ff4d2e">?</text><text x="2" y="10" font-family="Golos Text,sans-serif" font-size="9" font-weight="700" fill="#9fb4c9">z</text><text x="7" y="5" font-family="Golos Text,sans-serif" font-size="7" font-weight="700" fill="#9fb4c9">z</text></svg>`;
+function renderGrid(){
+ $('grid').innerHTML=P.map((r,i)=>{const f=S.found.includes(r.id);
+  if(!f)return `<div class="card locked"><div class="sw">${MYST}<div class="lk"><small>Рецепт №${String(i+1).padStart(2,'0')} засекречен</small><b>${r.z}</b></div></div><div class="tx">Синоптик шепчет: <i>${r.q.toLowerCase()}</i></div><span class="stamp">Ещё не открыто</span></div>`;
+  const rec=K.filter(k=>r[k]).map(k=>EL[k].n+': '+rng(k,r)).join('<br>')||'Всё, что не подходит под другие явления';
+  return `<div class="card${S.newId===r.id?' new':''}"><div class="sw" style="background:linear-gradient(180deg,${r.sky[0]},${r.sky[1]})">${r.n}</div><div class="tx">${rec}</div></div>`}).join('');
+}
+
+function renderOrder(){
+ const box=$('order');
+ if(S.oi>=S.ol.length){box.innerHTML=`<div class="done">Все заказы выполнены! Итог: ${S.score} очков.</div><button class="btn main" id="again">Новый круг заказов</button>`;return}
+ const r=byId[S.ol[S.oi]],keys=K.filter(k=>r[k]);
+ const conds=keys.slice(0,S.hints).map(k=>{const ok=S[k]>=r[k][0]&&S[k]<=r[k][1];
+   return `<div class="cond${ok?' yes':''}"><span>${EL[k].n}: ${rng(k,r)}</span><span class="m">${ok?'есть':'нет'}</span></div>`}).join('');
+ const reward=Math.max(40,100-20*S.hints);
+ box.innerHTML=`<div class="who">Заказ ${S.oi+1} из ${S.ol.length} · ${r.o[0]}</div>
+  <div class="task">«${r.o[1]}»</div>
+  <div>Нужно: <span class="target">${r.n}</span></div>
+  ${conds}
+  ${S.done?`<div class="done">Заказ выполнен! +${S.lastReward} очков</div><button class="btn main" id="next">Следующий заказ</button>`:
+  `<div class="row"><button class="btn main" id="hint" ${S.hints>=keys.length?'disabled':''}>Подсказка (−20)</button><button class="btn" id="skip">Пропустить</button></div>
+   <div class="who">Награда за заказ: ${reward} очков</div>`}`;
+}
+
+function renderMode(){
+ const lab=S.mode==='lab';
+ $('tabLab').setAttribute('aria-selected',lab);$('tabOrd').setAttribute('aria-selected',!lab);
+ $('labBox').hidden=!lab;$('ordBox').hidden=lab;
+ if(!lab)renderOrder();
+}
+
+function update(){
+ for(const k of K){$(k).value=S[k];$(k+'v').textContent=fmt(k,S[k]);$(k+'w').textContent=words[k](S[k])}
+ const r=match(S);
+ if(r!==cur){cur=r;since=performance.now();$('phName').textContent=r.n;$('phDesc').textContent=r.d;if(reduce)draw(0)}
+ if(S.mode==='ord'&&!S.done)renderOrder();
+ save();
+}
+
+function tick(){
+ if(!cur)return;
+ const held=performance.now()-since;
+ if(held>900&&!S.found.includes(cur.id)){S.found.push(cur.id);S.newId=cur.id;renderGrid();renderStats();toast('Новое открытие: '+cur.n);save()}
+ if(S.mode==='ord'&&!S.done&&S.oi<S.ol.length&&cur.id===S.ol[S.oi]&&held>900){
+  S.lastReward=Math.max(40,100-20*S.hints);S.score+=S.lastReward;S.done=true;renderStats();renderOrder();toast('Заказ выполнен: '+cur.n);save()}
+}
+setInterval(tick,200);
+
+// ---------- события ----------
+for(const k of K)$(k).addEventListener('input',e=>{S[k]=+e.target.value;update()});
+$('tabLab').onclick=()=>{S.mode='lab';renderMode();save()};
+$('tabOrd').onclick=()=>{S.mode='ord';renderMode();save()};
+$('rnd').onclick=()=>{S.t=-30+Math.random()*71|0;S.h=Math.random()*101|0;S.p=960+Math.random()*91|0;update()};
+let armed=0;
+$('reset').onclick=e=>{if(!armed){armed=1;e.target.textContent='Точно сбросить?';setTimeout(()=>{armed=0;e.target.textContent='Начать заново'},3000);return}
+ armed=0;e.target.textContent='Начать заново';S=fresh();cur=null;renderAll();toast('Прогресс сброшен')};
+$('order').addEventListener('click',e=>{const id=e.target.id;
+ if(id==='hint'){S.hints++;S.score=Math.max(0,S.score-20);renderStats();renderOrder()}
+ if(id==='skip'||id==='next'){S.oi++;S.hints=0;S.done=false;renderOrder()}
+ if(id==='again'){S.ol=shuffle(S.ol);S.oi=0;S.hints=0;S.done=false;renderOrder()}
+ save()});
+
+function renderAll(){renderStats();renderGrid();renderMode();update()}
+
+// ---------- сцена ----------
+const lerpC=(a,b,t)=>{const A=parseInt(a.slice(1),16),B=parseInt(b.slice(1),16);
+ const c=s=>Math.round(((A>>s)&255)*(1-t)+((B>>s)&255)*t);return `rgb(${c(16)},${c(8)},${c(0)})`};
+const clouds=Array.from({length:8},(_,i)=>({x:Math.random(),y:.05+Math.random()*.3,s:.6+Math.random()*.7}));
+const parts=Array.from({length:340},()=>({x:Math.random(),y:Math.random(),r:Math.random(),v:.6+Math.random()*.8}));
+let flash=0,boltPath=null,last=0;
+
+function resize(){const d=devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);if(reduce)draw(0)}
+const ro=new ResizeObserver(resize);ro.observe(cv);
+
+function cloud(x,y,s,col,sh){
+ const c=[[0,0,38],[34,-14,34],[66,2,30],[-34,6,26],[30,12,32]];
+ cx.fillStyle=sh;for(const[a,b,r]of c){cx.beginPath();cx.arc(x+a*s,y+b*s+8*s,r*s,0,7);cx.fill()}
+ cx.fillStyle=col;for(const[a,b,r]of c){cx.beginPath();cx.arc(x+a*s,y+b*s,r*s,0,7);cx.fill()}
+}
+
+function draw(ts){
+ const r=cur||P[P.length-1],dt=Math.min(50,ts-last||16)/16;last=ts;
+ const w=Math.max(0,Math.min(1,(1012-S.p)/45)),wind=['blizzard','wind','dust'].includes(r.id)?Math.max(w,.85):w;
+ const gy=H*.7,time=ts/1000;
+ // небо
+ let g=cx.createLinearGradient(0,0,0,gy);g.addColorStop(0,r.sky[0]);g.addColorStop(1,r.sky[1]);cx.fillStyle=g;cx.fillRect(0,0,W,H);
+ // солнце
+ if(r.sun){const sx=W*.8,sy=H*.18,sr=Math.min(W,H)*(r.sun>1?.11:.075);
+  const sg=cx.createRadialGradient(sx,sy,sr*.5,sx,sy,sr*(r.sun>1?3.2:2.2));sg.addColorStop(0,'rgba(255,240,170,.85)');sg.addColorStop(1,'rgba(255,240,170,0)');
+  cx.fillStyle=sg;cx.fillRect(0,0,W,H);cx.fillStyle=r.sun>1?'#fff1b8':'#ffe680';cx.beginPath();cx.arc(sx,sy,sr,0,7);cx.fill()}
+ // облака
+ const n=Math.round((r.cloud||0)*clouds.length),dk=r.dark||0;
+ const col=lerpC('#ffffff','#3c444e',dk),sh=lerpC('#c9d3dc','#2a3038',dk);
+ for(let i=0;i<n;i++){const c=clouds[i];if(!reduce)c.x+=(.0003+wind*.004)*dt*(.6+c.s*.5);if(c.x>1.25)c.x=-.25;
+  const sc=c.s*Math.min(W,600)/600*(r.cloud>=1?1.5:1);cloud(c.x*W,c.y*H,sc,col,sh)}
+ if(r.cloud>=1){cx.fillStyle=col;cx.globalAlpha=.55;cx.fillRect(0,0,W,H*.08);cx.globalAlpha=1}
+ // молния
+ if(r.bolt&&!reduce&&Math.random()<.008*dt){flash=1;let x=W*(.2+Math.random()*.6),y=H*.15;boltPath=[[x,y]];while(y<gy){x+=(Math.random()-.5)*50;y+=20+Math.random()*30;boltPath.push([x,y])}}
+ if(flash>0&&r.bolt){cx.fillStyle=`rgba(255,255,255,${flash*.5})`;cx.fillRect(0,0,W,H);
+  if(flash>.5&&boltPath){cx.strokeStyle='#fffbe0';cx.lineWidth=3;cx.beginPath();boltPath.forEach(([x,y],i)=>i?cx.lineTo(x,y):cx.moveTo(x,y));cx.stroke()}
+  flash-=.06*dt}
+ // земля
+ const snowy=S.t<=0,dry=S.t>=30&&S.h<40;
+ const far=snowy?'#dfe7ee':dry?'#d9b878':'#8fbf72',near=snowy?'#f3f7fa':dry?'#c99d55':'#5e9a45';
+ cx.fillStyle=far;cx.beginPath();cx.moveTo(0,gy);for(let x=0;x<=W;x+=20)cx.lineTo(x,gy-18-Math.sin(x/W*6+1)*16);cx.lineTo(W,H);cx.lineTo(0,H);cx.fill();
+ cx.fillStyle=near;cx.beginPath();cx.moveTo(0,gy+20);cx.quadraticCurveTo(W*.5,gy-10,W,gy+26);cx.lineTo(W,H);cx.lineTo(0,H);cx.fill();
+ if(r.glaze){const gl=cx.createLinearGradient(0,gy,0,H);gl.addColorStop(0,'rgba(220,240,255,.0)');gl.addColorStop(.3,'rgba(220,240,255,.55)');gl.addColorStop(1,'rgba(180,215,240,.35)');cx.fillStyle=gl;cx.fillRect(0,gy,W,H-gy)}
+ // домик
+ const u=Math.min(W,H)/300,hx=W*.2,hy=gy+28*u;
+ cx.fillStyle='rgba(0,0,0,.15)';cx.beginPath();cx.ellipse(hx+30*u,hy+2*u,52*u,7*u,0,0,7);cx.fill();
+ cx.fillStyle='#e9e1d3';cx.fillRect(hx-10*u,hy-46*u,74*u,46*u);
+ cx.fillStyle='#cfc4b2';cx.fillRect(hx+40*u,hy-46*u,24*u,46*u);
+ cx.fillStyle=snowy||r.frostTree?'#f4f8fb':'#c8432b';cx.beginPath();cx.moveTo(hx-18*u,hy-44*u);cx.lineTo(hx+27*u,hy-80*u);cx.lineTo(hx+72*u,hy-44*u);cx.fill();
+ cx.fillStyle=dk>.4||r.fog>.5?'#ffd76a':'#7fb4dc';cx.fillRect(hx+2*u,hy-34*u,16*u,14*u);
+ cx.fillStyle='#6b4a36';cx.fillRect(hx+26*u,hy-30*u,12*u,30*u);
+ // дерево
+ const tx=W*.72,ty=gy+40*u,ang=(wind*.32+(reduce?0:Math.sin(time*(1.5+wind*4))*.04*(wind+.15)));
+ cx.fillStyle='rgba(0,0,0,.15)';cx.beginPath();cx.ellipse(tx,ty+2*u,40*u,6*u,0,0,7);cx.fill();
+ cx.save();cx.translate(tx,ty);cx.rotate(ang);
+ cx.fillStyle='#6b4a36';cx.fillRect(-6*u,-70*u,12*u,70*u);
+ const leaf=r.frostTree||snowy?'#e6eef4':dry?'#8c9a3e':'#3f7d3a',leaf2=r.frostTree||snowy?'#c7d5e0':dry?'#6f7b2e':'#2f6a2c';
+ for(const[a,b,rr,c]of[[-22,-78,28,leaf2],[22,-82,26,leaf2],[0,-104,32,leaf],[-16,-86,26,leaf],[18,-92,24,leaf]]){cx.fillStyle=c;cx.beginPath();cx.arc(a*u,b*u,rr*u,0,7);cx.fill()}
+ cx.restore();
+ // осадки
+ const pr=r.pr,cnt={rain:240,drizzle:300,snow:180,blizzard:340,hail:110,dust:260,wind:40}[pr]||0;
+ for(let i=0;i<cnt;i++){const q=parts[i],m=reduce?0:dt;
+  if(pr==='rain'){q.y+=.028*q.v*m;q.x+=wind*.006*m;cx.strokeStyle=r.glaze?'rgba(220,240,255,.8)':'rgba(205,220,240,.7)';cx.lineWidth=1.3;
+   cx.beginPath();cx.moveTo(q.x*W,q.y*H);cx.lineTo(q.x*W+wind*8,q.y*H+14);cx.stroke()}
+  else if(pr==='drizzle'){q.y+=.01*q.v*m;q.x+=wind*.003*m;cx.strokeStyle='rgba(225,235,245,.65)';cx.lineWidth=1;cx.beginPath();cx.moveTo(q.x*W,q.y*H);cx.lineTo(q.x*W,q.y*H+5);cx.stroke()}
+  else if(pr==='snow'){q.y+=.003*q.v*m;q.x+=(Math.sin(time*2+i)*.0008+wind*.002)*m;cx.fillStyle='rgba(255,255,255,.95)';cx.beginPath();cx.arc(q.x*W,q.y*H,1.4+q.r*2.2,0,7);cx.fill()}
+  else if(pr==='blizzard'){q.x+=.018*q.v*m;q.y+=.004*m*(q.r+.3);cx.fillStyle='rgba(255,255,255,.9)';cx.beginPath();cx.arc(q.x*W,q.y*H,1+q.r*2,0,7);cx.fill()}
+  else if(pr==='hail'){q.y+=.03*q.v*m;cx.fillStyle='#f4fbff';cx.strokeStyle='rgba(120,150,180,.6)';cx.beginPath();cx.arc(q.x*W,q.y*H,2+q.r*2.6,0,7);cx.fill();cx.stroke()}
+  else if(pr==='dust'){q.x+=.012*q.v*m;q.y+=Math.sin(time*3+i)*.001*m;cx.fillStyle=`rgba(150,95,45,${.25+q.r*.4})`;cx.beginPath();cx.arc(q.x*W,q.y*H,1+q.r*2,0,7);cx.fill()}
+  else if(pr==='wind'){q.x+=.02*q.v*m;cx.strokeStyle='rgba(255,255,255,.55)';cx.lineWidth=2;cx.beginPath();cx.moveTo(q.x*W,q.y*H*.9);cx.quadraticCurveTo(q.x*W+30,q.y*H*.9-6,q.x*W+70,q.y*H*.9);cx.stroke()}
+  if(q.y>1){q.y=-.05;q.x=Math.random()*1.2-.2}if(q.x>1.1){q.x=-.1;q.y=Math.random()}}
+ // туман / мгла
+ if(r.fog){const fc=r.fogC||'#eef2f5';for(let i=0;i<3;i++){const fy=H*(.25+i*.22),fg=cx.createLinearGradient(0,fy-H*.3,0,fy+H*.4);
+  fg.addColorStop(0,fc+'00');fg.addColorStop(.5,fc+Math.round(r.fog*200).toString(16).padStart(2,'0'));fg.addColorStop(1,fc+'00');cx.fillStyle=fg;cx.fillRect(0,0,W,H)}}
+ if(!reduce)requestAnimationFrame(draw);
+}
+
+// ---------- запуск ----------
+function start(d){
+ let saved=null;try{saved=JSON.parse(localStorage.getItem('wf-v1'))}catch(e){}
+ S=Object.assign(fresh(),saved||{},d&&d.t!==undefined?d:{});
+ renderAll();resize();
+ if(!reduce)requestAnimationFrame(draw);else draw(0);
+}
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+// офлайн-режим, когда игра открыта со своего сайта
+try{if('serviceWorker' in navigator&&window.top===window&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+}
+</script>
+</body>
+</html>
