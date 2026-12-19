@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Погода континента</title>
+<meta name="claude:search" content="Второй уровень игры «Фабрика погоды»: конструктор синоптической карты материка. Игрок ставит циклоны, антициклоны, холодные и тёплые воздушные массы, а карта сама рисует изобары, ветер, атмосферные фронты, окклюзию, седловины, ложбины, гребни и осадки. Можно запустить время, и циклоны двигаются, стареют и рождаются на фронтах. Есть задания, коллекция явлений и погода в городах. Похоже на учебную синоптическую карту или симулятор погоды.">
+<meta name="theme-color" content="#2f7fd0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Погода">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#2f7fd0,#0b1622);--panel:light-dark(#ffffff,#132233);--ink:light-dark(#0e1c2b,#e8eef4);--soft:light-dark(#5a6b7c,#9fb0c0);--line:light-dark(#dde5ec,#22364a);--acc:#ff4d2e;--ok:#1f9d55;--chip:light-dark(#eef3f7,#1b2d40)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{-webkit-tap-highlight-color:transparent;background:var(--bg);color:var(--ink);font:16px/1.5 "Golos Text",system-ui,sans-serif;overflow-x:clip}
+header{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between;padding:max(16px,env(safe-area-inset-top)) max(4vw,16px,env(safe-area-inset-right)) 6px max(4vw,16px,env(safe-area-inset-left));color:#fff;max-width:1400px;margin:auto}
+h1{font:400 clamp(28px,4.4vw,44px)/1.05 "Russo One",sans-serif;margin:0}
+.stats{display:flex;gap:10px;flex-wrap:wrap}
+.stat{background:rgba(255,255,255,.16);border-radius:12px;padding:6px 14px;font-weight:600}
+.stat b{font:400 20px "Russo One",sans-serif;margin-right:4px}
+nav.lv{display:flex;gap:6px;flex-wrap:wrap;max-width:1400px;margin:auto;padding:4px max(4vw,16px,env(safe-area-inset-right)) 0 max(4vw,16px,env(safe-area-inset-left))}
+nav.lv a{color:#fff;text-decoration:none;font-weight:600;padding:8px 14px;border-radius:12px;background:rgba(255,255,255,.12);min-height:40px;display:flex;align-items:center}
+nav.lv a[aria-current]{background:#fff;color:#0e1c2b}
+nav.lv a:focus-visible{outline:3px solid var(--acc)}
+@media(max-width:600px){nav.lv{display:grid;grid-template-columns:1fr 1fr}nav.lv a{font-size:14px;line-height:1.25;padding:6px 10px}}
+main{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:16px;padding:12px max(4vw,16px,env(safe-area-inset-right)) 20px max(4vw,16px,env(safe-area-inset-left));max-width:1400px;margin:auto;align-items:start}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.mapbox{background:var(--panel);border-radius:20px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+canvas#map{display:block;width:100%;aspect-ratio:3/2;touch-action:none;cursor:crosshair;background:#2c6aa8}
+.tools{display:flex;flex-wrap:wrap;gap:6px;padding:10px}
+.tool{border:2px solid transparent;background:var(--chip);color:var(--ink);border-radius:12px;min-height:44px;padding:0 12px;font:600 15px "Golos Text",sans-serif;cursor:pointer;display:flex;align-items:center;gap:6px}
+.tool[aria-pressed=true]{border-color:var(--ink);background:var(--panel)}
+.tool i{font:400 20px "Russo One",sans-serif;font-style:normal}
+.tool:focus-visible,.btn:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.sw{width:14px;height:14px;border-radius:50%;display:inline-block}
+.bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:0 12px 12px;font-size:14px;color:var(--soft)}
+.bar label{display:flex;gap:6px;align-items:center;min-height:32px;cursor:pointer}
+.bar input{width:18px;height:18px;accent-color:var(--acc)}
+.cities{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 12px}.cities span{background:var(--chip);border-radius:10px;padding:4px 10px;font-size:14px}.cities b{font-weight:700}
+.side{display:flex;flex-direction:column;gap:14px}
+.panel{background:var(--panel);border-radius:20px;padding:16px;box-shadow:0 10px 30px rgba(0,0,0,.18);display:flex;flex-direction:column;gap:10px}
+.panel h3{margin:0;font:400 20px "Russo One",sans-serif}
+.muted{color:var(--soft);font-size:14px;margin:0}
+.btn{border:0;border-radius:12px;min-height:44px;padding:0 14px;font:600 15px "Golos Text",sans-serif;cursor:pointer;background:var(--chip);color:var(--ink)}
+.btn.main{background:var(--acc);color:#fff}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row .btn{flex:1 1 auto}
+.sl{display:grid;grid-template-columns:auto 1fr auto;gap:0 8px;align-items:baseline}
+.sl b{font:400 18px "Russo One",sans-serif}
+.sl input{grid-column:1/-1;width:100%;height:36px;accent-color:var(--acc)}
+.sl span{color:var(--soft);font-size:14px}
+.ms{border:2px dashed var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:6px}
+.ms .who{color:var(--soft);font-size:14px}
+.ms .task{font-weight:600}
+.done{background:var(--ok);color:#fff;border-radius:12px;padding:10px 12px;font-weight:600}
+.clock{font:400 18px "Russo One",sans-serif}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:12px}
+section.col{max-width:1400px;margin:auto;padding:6px max(4vw,16px,env(safe-area-inset-right)) 30px max(4vw,16px,env(safe-area-inset-left))}
+section.col h2{color:#fff;font:400 26px "Russo One",sans-serif;margin:10px 0 12px}
+.card{background:var(--panel);border-radius:14px;overflow:hidden;position:relative}
+.card .hd{padding:12px 14px;font:400 18px "Russo One",sans-serif;color:#fff;background:linear-gradient(160deg,#2b78cf,#1d4f8f)}
+.card .tx{padding:10px 14px 12px;font-size:14px;color:var(--soft)}
+.card.locked .hd{display:flex;gap:10px;align-items:center;font:700 16px/1.2 "Golos Text",sans-serif;background:radial-gradient(circle at 1px 1px,rgba(255,255,255,.13) 1px,transparent 1.5px) 0 0/14px 14px,linear-gradient(160deg,#3a4d63,#1f2b3a)}
+.card.locked .hd small{display:block;font-weight:600;font-size:13px;color:#9fb4c9}
+.card.locked .tx{padding-bottom:38px}
+.card.locked .tx i{font-style:normal;font-weight:700;color:var(--ink)}
+.stamp{position:absolute;right:12px;bottom:8px;transform:rotate(-7deg);border:2px solid var(--acc);color:var(--acc);background:var(--panel);border-radius:6px;padding:0 7px;font:700 13px/1.5 "Golos Text",sans-serif;opacity:.85}
+.card.new{outline:3px solid var(--acc)}
+#toast{visibility:hidden;position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translate(-50%,140%);background:var(--acc);color:#fff;padding:12px 20px;border-radius:14px;font-weight:700;transition:transform .3s,visibility .3s;z-index:9;max-width:calc(100% - 32px);text-align:center}
+#toast.on{transform:translate(-50%,0);visibility:visible}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+footer{color:rgba(255,255,255,.85);font-size:14px;text-align:center;padding:0 16px max(28px,env(safe-area-inset-bottom));max-width:900px;margin:auto}
+@media(max-width:600px){.mapbox{margin-inline:-16px;border-radius:0}h1{font-size:26px}.stat{padding:4px 10px;font-size:14px}.stat b{font-size:17px}.tool{padding:0 10px;font-size:14px}main{gap:12px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Фабрика погоды</h1>
+  <div class="stats">
+    <div class="stat"><b id="sFound">0</b>из <span id="sTotal">11</span> открыто</div>
+    <div class="stat"><b id="sScore">0</b>очков</div>
+  </div>
+</header>
+<nav class="lv">
+  <a href="index.html">Уровень 1 · Местная погода</a>
+  <a href="level2.html" aria-current="page">Уровень 2 · Погода континента</a>
+</nav>
+
+<main>
+  <div class="mapbox">
+    <canvas id="map" aria-label="Синоптическая карта материка"></canvas>
+    <div class="tools" role="toolbar" aria-label="Инструменты">
+      <button class="tool" id="tMove" aria-pressed="true">Двигать</button>
+      <button class="tool" id="tL" aria-pressed="false"><i style="color:#d62b1f">Н</i>Циклон</button>
+      <button class="tool" id="tH" aria-pressed="false"><i style="color:#1d4fc4">В</i>Антициклон</button>
+      <button class="tool" id="tC" aria-pressed="false"><span class="sw" style="background:#3b6fd6"></span>Холодная масса</button>
+      <button class="tool" id="tW" aria-pressed="false"><span class="sw" style="background:#e0522b"></span>Тёплая масса</button>
+      <button class="tool" id="tDel" aria-pressed="false">Убрать</button>
+    </div>
+    <div class="bar">
+      <label><input type="checkbox" id="lIso" checked>изобары</label>
+      <label><input type="checkbox" id="lWind" checked>ветер</label>
+      <label><input type="checkbox" id="lTemp" checked>температура</label>
+      <label><input type="checkbox" id="lRain" checked>осадки</label>
+      <label><input type="checkbox" id="lCity" checked>города</label>
+    </div>
+    <div class="cities" id="cities" aria-label="Погода в городах"></div>
+  </div>
+
+  <div class="side">
+    <div class="panel">
+      <div class="row" style="align-items:center">
+        <button class="btn main" id="play">Запустить время</button>
+        <span class="clock" id="clock">День 1</span>
+      </div>
+      <p class="muted">Время двигает циклоны на восток, они углубляются на фронтах, стареют и заполняются, а на фронтах рождаются новые.</p>
+      <div class="row">
+        <button class="btn" data-pre="0">Классический циклон</button>
+        <button class="btn" data-pre="1">Седловина</button>
+        <button class="btn" data-pre="2">Блокирующий антициклон</button>
+        <button class="btn" data-pre="3">Чистая карта</button>
+      </div>
+    </div>
+
+    <div class="panel" id="insp"></div>
+
+    <div class="panel">
+      <h3>Задания синоптика</h3>
+      <div class="ms" id="mission"></div>
+    </div>
+  </div>
+</main>
+
+<section class="col">
+  <h2>Коллекция явлений континента</h2>
+  <div class="grid" id="grid"></div>
+</section>
+<footer>Модель упрощена для игры: давление складывается из циклонов и антициклонов, ветер дует вдоль изобар с небольшим отклонением к низкому давлению (северное полушарие), фронты возникают там, где ветер сталкивает воздушные массы разной температуры.</footer>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+// ---------- геометрия ----------
+const WX=1.5,NX=96,NY=64,N=NX*NY,dx=WX/(NX-1),dy=1/(NY-1);
+const $=i=>document.getElementById(i);
+const cv=$('map'),g=cv.getContext('2d');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const COAST=[[.38,.05],[.6,.02],[.9,.05],[1.2,.03],[1.56,-.05],[1.56,1.05],[1.15,1.05],[1.1,.87],[.98,.8],[.9,.9],[.78,.95],[.68,.86],[.6,.9],[.52,.79],[.42,.81],[.36,.69],[.29,.6],[.35,.5],[.27,.42],[.3,.3],[.23,.22],[.3,.12]];
+const ISLAND=[[.07,.3],[.16,.26],[.2,.37],[.13,.47],[.05,.41]];
+const LAKE={x:.95,y:.5,rx:.08,ry:.045};
+const CITIES=[{n:'Северград',x:.8,y:.14},{n:'Ветрогорск',x:.48,y:.36},{n:'Туманово',x:.4,y:.62},{n:'Приморск',x:.63,y:.8},{n:'Степной',x:1.22,y:.56},{n:'Южанск',x:1.33,y:.88},{n:'Островной',x:.13,y:.36}];
+
+// правила местной погоды из уровня 1
+const L1=[['storm','гроза',[22,40],[80,100],[960,1000]],['hail','град',[12,21],[85,100],[960,995]],['blizzard','метель',[-60,-5],[70,100],[900,990]],['dust','пыльная буря',[28,60],[0,20],[900,995]],['wind','сильный ветер',null,[0,59],[900,995]],['ice','ледяной дождь',[-3,0],[85,100],[900,1009]],['snow','снег',[-60,0],[75,100],[900,1009]],['rain','дождь',[1,60],[80,100],[900,1004]],['drizzle','морось',[1,15],[85,100],[1005,1014]],['fog','туман',[-1,18],[92,100],[1012,1100]],['rime','иней',[-60,-2],[85,100],[1015,1100]],['heat','зной',[32,60],[0,35],[1010,1100]],['frost','трескучий мороз',[-60,-20],[0,50],[1025,1100]],['overcast','пасмурно',null,[65,100],null],['clear','ясно',null,[0,44],[1015,1100]],['partly','переменная облачность',null,null,null]];
+const local=(t,h,p)=>L1.find(r=>[t,h,p].every((v,i)=>!r[i+2]||(v>=r[i+2][0]&&v<=r[i+2][1])));
+
+// ---------- явления и задания ----------
+const F=[
+ {id:'cyclone',n:'Циклон',q:'Низкое давление, ветер закручен против часовой стрелки',d:'Вихрь с низким давлением в центре. В северном полушарии ветер обходит его против часовой стрелки и подтекает к центру, воздух поднимается, отсюда облака и осадки.'},
+ {id:'anticyclone',n:'Антициклон',q:'Высокое давление, ветер по часовой стрелке',d:'Область высокого давления. Воздух опускается и растекается по часовой стрелке, облака тают: летом жара, зимой мороз.'},
+ {id:'cold',n:'Холодный фронт',q:'Холод напирает на тепло',d:'Холодный воздух подныривает под тёплый и резко его вытесняет. Узкая полоса ливней, гроз и шквалов, после неё холодает. На карте синяя линия с треугольниками.'},
+ {id:'warm',n:'Тёплый фронт',q:'Тепло наползает на холод',d:'Тёплый воздух медленно натекает на холодный. Широкая полоса затяжных обложных осадков впереди фронта. На карте красная линия с полукругами.'},
+ {id:'occl',n:'Фронт окклюзии',q:'Старый циклон, фронты догоняют друг друга',d:'Холодный фронт движется быстрее тёплого и догоняет его у центра старого циклона, тёплый воздух выдавливается вверх. Фиолетовая линия.'},
+ {id:'stat',n:'Стационарный фронт',q:'Массы встретились, но никто не наступает',d:'Ветер дует вдоль границы масс, и фронт почти стоит на месте. Может неделями поливать одну и ту же местность.'},
+ {id:'saddle',n:'Седловина',q:'Два Н и два В крест-накрест',d:'Нейтральная точка между двумя циклонами и двумя антициклонами, расположенными крест-накрест. Ветер слабый и неустойчивый, погода вялая, часто туманы.'},
+ {id:'trough',n:'Ложбина',q:'Вытянутая полоса низкого давления',d:'Вытянутый «язык» низкого давления от циклона. Изобары имеют форму буквы V, вдоль оси часто лежит фронт и идут осадки.'},
+ {id:'ridge',n:'Гребень',q:'Вытянутая полоса высокого давления',d:'Вытянутый отрог антициклона. Изобары как перевёрнутая U, погода ясная и спокойная.'},
+ {id:'storm',n:'Шторм',q:'Очень плотные изобары',d:'Чем теснее изобары, тем сильнее ветер. При ветре больше 20 м/с синоптики объявляют штормовое предупреждение.'},
+ {id:'genesis',n:'Рождение циклона',q:'Запустите время и подождите у фронта',d:'На резком фронте возникает волна, и она закручивается в новый молодой циклон. Так рождается большинство циклонов умеренных широт.'}
+];
+const MS=[
+ {t:'Поставьте циклон: область низкого давления, вокруг которой ветер дует против часовой стрелки.',ok:A=>A.lows.length>0},
+ {t:'Сделайте так, чтобы в Южанске стояла ясная погода или зной. Подсказка: нужен антициклон.',ok:A=>['clear','heat','frost'].includes(A.city['Южанск'])},
+ {t:'Столкните холодную и тёплую воздушные массы в циклоне, чтобы появился холодный фронт.',ok:A=>A.cnt.cold>=4},
+ {t:'Добейтесь, чтобы на карте одновременно были тёплый и холодный фронты.',ok:A=>A.cnt.cold>=4&&A.cnt.warm>=4},
+ {t:'Устройте снегопад или метель в Северграде.',ok:A=>['snow','blizzard'].includes(A.city['Северград'])},
+ {t:'Соберите седловину: два циклона и два антициклона крест-накрест.',ok:A=>A.saddles.length>0},
+ {t:'Вытяните ложбину низкого давления. Попробуйте поставить два циклона рядом.',ok:A=>A.troughs.length>0},
+ {t:'Состарьте циклон, чтобы фронты сомкнулись в окклюзию. Можно сдвинуть ползунок возраста или запустить время.',ok:A=>A.cnt.occl>=3},
+ {t:'Разгоните шторм: ветер сильнее 20 м/с.',ok:A=>A.storm>=20},
+ {t:'Запустите время и дождитесь, когда на фронте родится новый циклон.',ok:()=>S.born>S.bornAt},
+ {t:'Дождь в Приморске и одновременно ясно в Степном.',ok:A=>['rain','storm','drizzle','hail'].includes(A.city['Приморск'])&&['clear','heat','frost'].includes(A.city['Степной'])}
+];
+
+// ---------- состояние ----------
+const PRE=[
+ ()=>[{k:'L',x:.6,y:.42,A:26,s:.19,age:1.7},{k:'H',x:1.22,y:.62,A:18,s:.24},{k:'C',x:.38,y:.14,T:-14,r:.36},{k:'W',x:.8,y:.85,T:22,r:.36}],
+ ()=>[{k:'H',x:.45,y:.25,A:16,s:.2},{k:'H',x:1.05,y:.75,A:16,s:.2},{k:'L',x:.45,y:.75,A:16,s:.2,age:.4},{k:'L',x:1.05,y:.25,A:16,s:.2,age:.4}],
+ ()=>[{k:'H',x:.92,y:.38,A:26,s:.28},{k:'L',x:.42,y:.58,A:18,s:.17,age:1},{k:'L',x:1.36,y:.62,A:16,s:.16,age:1},{k:'C',x:.9,y:.06,T:-22,r:.3}],
+ ()=>[]
+];
+let uid=1;
+const fresh=()=>({items:PRE[0]().map(o=>({...o,id:uid++})),found:[],score:0,mi:0,day:1,born:0,bornAt:0,dirty:false,lay:{iso:1,wind:1,temp:1,rain:1,city:1},newId:null});
+let S,sel=null,tool='move',run=null,A=null,pend=0,W=0,H=0,K=1,lastSpawn=0,lastMass=0;
+const save=()=>{try{localStorage.setItem('wf2-v1',JSON.stringify(S))}catch(e){}};
+let toastT;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2800)}
+
+// ---------- суша ----------
+function smooth(path,pts,sx,sy){const n=pts.length,m=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];let s=m(pts[n-1],pts[0]);path.moveTo(s[0]*sx,s[1]*sy);
+ for(let i=0;i<n;i++){const p=pts[i],q=m(p,pts[(i+1)%n]);path.quadraticCurveTo(p[0]*sx,p[1]*sy,q[0]*sx,q[1]*sy)}path.closePath()}
+function landPath(sx,sy){const p=new Path2D();smooth(p,COAST,sx,sy);smooth(p,ISLAND,sx,sy);p.moveTo((LAKE.x+LAKE.rx)*sx,LAKE.y*sy);p.ellipse(LAKE.x*sx,LAKE.y*sy,LAKE.rx*sx,LAKE.ry*sy,0,0,7);return p}
+const sea=new Uint8Array(N);
+{const o=document.createElement('canvas');o.width=NX;o.height=NY;const c=o.getContext('2d');c.fillStyle='#000';c.fill(landPath((NX-1)/WX,NY-1),'evenodd');
+ const d=c.getImageData(0,0,NX,NY).data;for(let i=0;i<N;i++)sea[i]=d[i*4+3]<128?1:0}
+
+// ---------- поля ----------
+const P=new Float32Array(N),T=new Float32Array(N),U=new Float32Array(N),V=new Float32Array(N),PR=new Float32Array(N),T1=new Int8Array(N),T2=new Int8Array(N);
+let Wt=new Float32Array(N);
+const G=(d2,s)=>Math.exp(-d2/(2*s*s));
+function pAt(x,y){const fi=Math.max(0,Math.min(NX-1.001,x/dx)),fj=Math.max(0,Math.min(NY-1.001,y/dy)),i=fi|0,j=fj|0,a=fi-i,b=fj-j,k=j*NX+i;
+ return P[k]*(1-a)*(1-b)+P[k+1]*a*(1-b)+P[k+NX]*(1-a)*b+P[k+NX+1]*a*b}
+const cell=(x,y)=>Math.max(0,Math.min(NY-1,Math.round(y/dy)))*NX+Math.max(0,Math.min(NX-1,Math.round(x/dx)));
+
+function compute(){
+ const C=S.items.filter(o=>o.k==='L'||o.k==='H'),M=S.items.filter(o=>o.k==='C'||o.k==='W'),nm=M.length+1;
+ if(Wt.length!==nm*N)Wt=new Float32Array(nm*N);
+ for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){
+  const x=i*dx,y=j*dy,k=j*NX+i;let p=1013;
+  for(const c of C){const d2=(x-c.x)**2+(y-c.y)**2;p+=(c.k==='L'?-1:1)*c.A*G(d2,c.s)}
+  P[k]=p;
+  let X=x,Y=y;
+  for(const c of C){const ex=X-c.x,ey=Y-c.y,d2=ex*ex+ey*ey,th=(c.k==='L'?1:-.3)*(c.k==='L'?c.age:1)*.8*(c.A/25)*G(d2,1.3*c.s),co=Math.cos(th),si=Math.sin(th);X=c.x+ex*co-ey*si;Y=c.y+ex*si+ey*co}
+  const tb=-13+34*Math.max(-.2,Math.min(1.2,Y)),w0=.22;let sum=w0,tw=w0*tb,b1=0,v1=w0,b2=-1,v2=-1;
+  Wt[k]=w0;
+  for(let m=0;m<M.length;m++){const o=M[m],dd=Math.hypot(X-o.x,Y-o.y)/o.r,w=Math.exp(-(dd**4));Wt[(m+1)*N+k]=w;sum+=w;tw+=w*o.T;
+   if(w>v1){b2=b1;v2=v1;b1=m+1;v1=w}else if(w>v2){b2=m+1;v2=w}}
+  T[k]=tw/sum;T1[k]=b1;T2[k]=b2;
+  Wt[k]=w0;PR[k]=tb; // временно храним фоновую температуру
+ }
+ const TB=PR.slice();
+ const Tm=m=>m===0?null:M[m-1].T;
+ // ветер
+ for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const k=j*NX+i,i1=Math.min(NX-1,i+1),i0=Math.max(0,i-1),j1=Math.min(NY-1,j+1),j0=Math.max(0,j-1);
+  const gx=(P[j*NX+i1]-P[j*NX+i0])/((i1-i0)*dx),gy=(P[j1*NX+i]-P[j0*NX+i])/((j1-j0)*dy);
+  U[k]=.16*(gy-.3*gx);V[k]=.16*(-gx-.3*gy)}
+ // осадки
+ for(let k=0;k<N;k++){const a=T1[k],b=T2[k];let fr=0;
+  if(b>=0){const wa=Wt[a*N+k],wb=Wt[b*N+k],ta=a?Tm(a):TB[k],tb2=b?Tm(b):TB[k],dT=Math.abs(ta-tb2);
+   if(wb>.03&&dT>=8)fr=(1-(wa-wb)/(wa+wb))**3*Math.min(1,dT/14)}
+  const p=P[k],cyc=Math.max(0,Math.min(1,(1015-p)/10)),core=Math.max(0,Math.min(1,(1003-p)/14));
+  PR[k]=p>1021?0:Math.min(1,fr*cyc*1.4+core*.8)}
+ // анализ
+ A={lows:[],highs:[],saddles:[],troughs:[],ridges:[],segs:[],cnt:{cold:0,warm:0,occl:0,stat:0},storm:0,stormAt:null,city:{},cityT:{}};
+ for(let j=2;j<NY-2;j++)for(let i=2;i<NX-2;i++){const k=j*NX+i,p=P[k];let mn=1,mx=1;
+  for(let b=-3;b<=3;b++)for(let a=-3;a<=3;a++){const ii=i+a,jj=j+b;if((a||b)&&ii>=0&&jj>=0&&ii<NX&&jj<NY){const q=P[jj*NX+ii];if(q<=p)mn=0;if(q>=p)mx=0}}
+  if(mn&&p<1009)A.lows.push({x:i*dx,y:j*dy,p});if(mx&&p>1017)A.highs.push({x:i*dx,y:j*dy,p})}
+ const gm=new Float32Array(N);
+ for(let k=0;k<N;k++)gm[k]=Math.hypot(U[k],V[k]);
+ for(let j=3;j<NY-3;j++)for(let i=3;i<NX-3;i++){const k=j*NX+i;let m=1;
+  for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++)if((a||b)&&gm[k+b*NX+a]<gm[k])m=0;
+  if(!m||gm[k]>2.2)continue;
+  const hxx=(P[k+1]-2*P[k]+P[k-1])/(dx*dx),hyy=(P[k+NX]-2*P[k]+P[k-NX])/(dy*dy),hxy=(P[k+NX+1]-P[k+NX-1]-P[k-NX+1]+P[k-NX-1])/(4*dx*dy);
+  if(hxx*hyy-hxy*hxy<-4e3){const x=i*dx,y=j*dy;if(!A.saddles.some(s=>Math.hypot(s.x-x,s.y-y)<.1))A.saddles.push({x,y})}}
+ // ложбины и гребни
+ const axis=(c,sg)=>{const src=C.reduce((b,o)=>{const d=Math.hypot(o.x-c.x,o.y-c.y);return d<b.d?{d,o}:b},{d:9,o:null}).o,s=src?src.s:.18,r=1.3*s,n=36,ring=[];
+  for(let t=0;t<n;t++){const a=t/n*Math.PI*2;ring.push(sg*pAt(c.x+Math.cos(a)*r,c.y+Math.sin(a)*r))}
+  let bi=0;for(let t=1;t<n;t++)if(ring[t]<ring[bi])bi=t;
+  const side=(ring[(bi+9)%n]+ring[(bi+27)%n])/2;if(side-ring[bi]<4)return null;
+  let a=bi/n*Math.PI*2,x=c.x,y=c.y;const path=[[x,y]];
+  for(let st=0;st<14;st++){let best=null;const rad=Math.atan2(y-c.y,x-c.x);for(const da of[-.35,0,.35]){let aa=a+da;if(st>0){let df=Math.atan2(Math.sin(aa-rad),Math.cos(aa-rad));df=Math.max(-.6,Math.min(.6,df));aa=rad+df}const nx=x+Math.cos(aa)*.035,ny=y+Math.sin(aa)*.035,v=sg*pAt(nx,ny);if(!best||v<best.v)best={v,aa,nx,ny}}
+   a=best.aa;x=best.nx;y=best.ny;if(x<0||y<0||x>WX||y>1)break;path.push([x,y]);if(Math.abs(pAt(x,y)-1013)<2.5)break}
+  return path.length>4?path:null};
+ for(const c of A.lows){const p=axis(c,1);if(p)A.troughs.push(p)}
+ for(const c of A.highs){const p=axis(c,-1);if(p)A.ridges.push(p)}
+ // фронты
+ const pairs=new Set();for(let k=0;k<N;k++)if(T2[k]>=0&&Wt[T2[k]*N+k]>.03)pairs.add(Math.min(T1[k],T2[k])*16+Math.max(T1[k],T2[k]));
+ const lowsC=C.filter(c=>c.k==='L');
+ for(const pr of pairs){const a=pr>>4,b=pr&15,sv=k=>Wt[a*N+k]-Wt[b*N+k],has=k=>(T1[k]===a&&T2[k]===b)||(T1[k]===b&&T2[k]===a);
+  for(let j=0;j<NY-1;j++)for(let i=0;i<NX-1;i++){const k=j*NX+i,ks=[k,k+1,k+NX+1,k+NX];if(!ks.some(has))continue;
+   const v=ks.map(sv),pts=[],cr=[[0,1,i,j,1,0],[1,2,i+1,j,0,1],[3,2,i,j+1,1,0],[0,3,i,j,0,1]];
+   for(const[p0,p1,ci,cj,ox,oy]of cr)if((v[p0]>0)!==(v[p1]>0)){const f=v[p0]/(v[p0]-v[p1]);pts.push([(ci+ox*f)*dx,(cj+oy*f)*dy])}
+   if(pts.length<2)continue;
+   const kk=ks.reduce((m,q)=>Math.abs(sv(q))<Math.abs(sv(m))?q:m,k),ta=a?Tm(a):TB[kk],tb2=b?Tm(b):TB[kk];if(Math.abs(ta-tb2)<8)continue;
+   const ii=kk%NX,jj=(kk/NX)|0,i1=Math.min(NX-1,ii+1),i0=Math.max(0,ii-1),j1=Math.min(NY-1,jj+1),j0=Math.max(0,jj-1);
+   let nx=(T[jj*NX+i1]-T[jj*NX+i0]),ny=(T[j1*NX+ii]-T[j0*NX+ii]);const nl=Math.hypot(nx,ny)||1;nx/=nl;ny/=nl;
+   const mx=(pts[0][0]+pts[1][0])/2,my=(pts[0][1]+pts[1][1])/2,u=U[kk],w=V[kk],sp=Math.hypot(u,w);
+   let ty;const oc=lowsC.find(c=>c.age>=1.6&&c.A>=12&&Math.hypot(mx-c.x,my-c.y)<.6*c.s);
+   if(oc)ty='occl';else if(sp<4)ty='stat';else{const vn=(u*nx+w*ny)/sp;ty=vn>.25?'cold':vn<-.25?'warm':'stat'}
+   A.segs.push({p:pts.slice(0,2),ty,nx,ny,s:Math.sign(u*nx+w*ny)||1});A.cnt[ty]++;
+   if(pts.length===4){A.segs.push({p:pts.slice(2,4),ty,nx,ny,s:Math.sign(u*nx+w*ny)||1});A.cnt[ty]++}}}
+ for(let k=0;k<N;k++)if(gm[k]>A.storm){A.storm=gm[k];A.stormAt=k}
+ A.storm=Math.round(A.storm);
+ for(const c of CITIES){const k=cell(c.x,c.y);let sn=0;for(let b=-2;b<=2;b++)for(let a=-2;a<=2;a++){const q=k+b*NX+a;if(q>=0&&q<N&&sea[q])sn=1}
+  const t=Math.round(T[k]),p=Math.round(P[k]),h=Math.round(Math.max(5,Math.min(100,42+55*PR[k]+15*sn-Math.max(0,Math.min(30,(p-1015)*1.6))+(t<-5?15:0))));
+  let r=local(t,h,p);if(gm[k]>=15&&!['storm','hail','blizzard','dust','snow','rain'].includes(r[0]))r=L1[4];
+  A.city[c.n]=r[0];A.cityT[c.n]={t,p,h,w:Math.round(gm[k]),name:r[1]}}
+ A.TB=TB;
+}
+
+// ---------- рисование ----------
+const tcol=t=>{const s=[[-25,[59,76,192]],[-8,[120,165,230]],[2,[214,232,246]],[14,[245,222,160]],[30,[214,69,44]]];
+ if(t<=s[0][0])return s[0][1];for(let i=1;i<s.length;i++)if(t<=s[i][0]){const f=(t-s[i-1][0])/(s[i][0]-s[i-1][0]);return s[i-1][1].map((c,j)=>c+(s[i][1][j]-c)*f)}return s[s.length-1][1]};
+const offT=document.createElement('canvas'),offR=document.createElement('canvas');offT.width=offR.width=NX;offT.height=offR.height=NY;
+const X=x=>x*K,Y=y=>y*K;
+const COL={cold:'#1f5fd6',warm:'#e0322b',occl:'#8a3fc0',stat:'#1f5fd6'};
+const NAME={cold:'холодный фронт',warm:'тёплый фронт',occl:'окклюзия',stat:'стационарный фронт'};
+
+function label(t,x,y,c,bg,sz){g.font=`600 ${sz||13}px "Golos Text",sans-serif`;const w=g.measureText(t).width;x=Math.max(w/2+6,Math.min(W-w/2-6,x));g.fillStyle=bg||'rgba(255,255,255,.85)';
+ g.beginPath();g.roundRect(x-w/2-5,y-10,w+10,20,6);g.fill();g.fillStyle=c||'#0e1c2b';g.textAlign='center';g.textBaseline='middle';g.fillText(t,x,y+1)}
+
+function draw(){
+ if(!A)return;const L=S.lay;
+ const sg=g.createLinearGradient(0,0,0,H);sg.addColorStop(0,'#2a6098');sg.addColorStop(1,'#3a7fc0');g.fillStyle=sg;g.fillRect(0,0,W,H);
+ const lp=landPath(K,K);g.fillStyle='#cdd49e';g.fill(lp,'evenodd');
+ if(L.temp){const im=offT.getContext('2d').createImageData(NX,NY);for(let k=0;k<N;k++){const c=tcol(T[k]);im.data.set([c[0],c[1],c[2],105],k*4)}offT.getContext('2d').putImageData(im,0,0);
+  g.imageSmoothingEnabled=true;g.drawImage(offT,0,0,NX,NY,-K*dx/2,-K*dy/2,W+K*dx,H+K*dy)}
+ g.strokeStyle='rgba(70,60,30,.55)';g.lineWidth=1.2;g.stroke(lp);
+ if(L.rain){const im=offR.getContext('2d').createImageData(NX,NY);for(let k=0;k<N;k++){const r=PR[k];if(r<.12)continue;const sn=T[k]<0;im.data.set(sn?[110,120,235,Math.round(r*175)]:[40,165,70,Math.round(r*165)],k*4)}
+  offR.getContext('2d').putImageData(im,0,0);g.drawImage(offR,0,0,NX,NY,-K*dx/2,-K*dy/2,W+K*dx,H+K*dy);
+  g.font='700 14px "Golos Text",sans-serif';g.textAlign='center';g.textBaseline='middle';
+  for(let j=2;j<NY;j+=5)for(let i=(j%2?2:4);i<NX;i+=5){const k=j*NX+i;if(PR[k]<.4)continue;const sn=T[k]<0;g.fillStyle=sn?'#2a2f9a':'#11622b';g.fillText(sn?'*':'•',X(i*dx),Y(j*dy))}}
+ if(L.iso){g.lineWidth=1;g.strokeStyle='rgba(20,30,50,.6)';const lab=[];
+  for(let lv=944;lv<=1080;lv+=4){g.beginPath();let first=null;
+   for(let j=0;j<NY-1;j++)for(let i=0;i<NX-1;i++){const k=j*NX+i,v=[P[k],P[k+1],P[k+NX+1],P[k+NX]],pts=[];
+    const cr=[[0,1,i,j,1,0],[1,2,i+1,j,0,1],[3,2,i,j+1,1,0],[0,3,i,j,0,1]];
+    for(const[p0,p1,ci,cj,ox,oy]of cr)if((v[p0]>lv)!==(v[p1]>lv)){const f=(lv-v[p0])/(v[p1]-v[p0]);pts.push([X((ci+ox*f)*dx),Y((cj+oy*f)*dy)])}
+    for(let q=0;q+1<pts.length;q+=2){g.moveTo(pts[q][0],pts[q][1]);g.lineTo(pts[q+1][0],pts[q+1][1]);if(!first&&i>3&&j>3&&i<NX-4&&j<NY-4)first=pts[q]}}
+   g.stroke();if(first&&!lab.some(l=>Math.hypot(l[0]-first[0],l[1]-first[1])<(W<600?140:90))){lab.push([...first,lv])}}
+  for(const[x,y,lv]of lab)label(String(lv),x,y,'#203048','rgba(255,255,255,.75)',12)}
+ // ложбины / гребни
+ g.setLineDash([9,6]);g.lineWidth=3;
+ for(const[arr,c,t]of[[A.troughs,'#7a3f12','ложбина'],[A.ridges,'#0f6a5a','гребень']])for(const p of arr){g.strokeStyle=c;g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(X(x),Y(y)):g.moveTo(X(x),Y(y)));g.stroke();
+  const e=p[Math.min(p.length-1,Math.round(p.length*.7))];g.setLineDash([]);label(t,X(e[0]),Y(e[1])-14,c);g.setLineDash([9,6])}
+ g.setLineDash([]);
+ // фронты
+ g.lineCap='round';const sym=[],named={};let alt=0;
+ for(const s of A.segs){const[[x1,y1],[x2,y2]]=s.p;g.strokeStyle=s.ty==='stat'?((alt++>>1)%2?'#e0322b':'#1f5fd6'):COL[s.ty];g.lineWidth=3.2;g.beginPath();g.moveTo(X(x1),Y(y1));g.lineTo(X(x2),Y(y2));g.stroke()}
+ for(const s of A.segs){const[[x1,y1],[x2,y2]]=s.p,mx=X((x1+x2)/2),my=Y((y1+y2)/2);if(sym.some(q=>Math.hypot(q[0]-mx,q[1]-my)<24))continue;sym.push([mx,my]);
+  let tx=x2-x1,ty=y2-y1;const tl=Math.hypot(tx,ty)||1;tx/=tl;ty/=tl;let ox=s.nx,oy=s.ny,kind='tri',col=COL[s.ty];
+  if(s.ty==='warm'){ox=-ox;oy=-oy;kind='semi'}else if(s.ty==='occl'){ox*=s.s;oy*=s.s;kind=sym.length%2?'tri':'semi'}else if(s.ty==='stat'){if(sym.length%2){kind='semi';ox=-ox;oy=-oy;col='#e0322b'}}
+  g.fillStyle=col;g.beginPath();
+  if(kind==='tri'){g.moveTo(mx-tx*6,my-ty*6);g.lineTo(mx+tx*6,my+ty*6);g.lineTo(mx+ox*8,my+oy*8)}
+  else{const a=Math.atan2(ty,tx),cw=(tx*oy-ty*ox)>0;g.arc(mx,my,5.5,a,a+Math.PI,!cw)}
+  g.fill();if(W>=600&&!named[s.ty]&&mx>60&&mx<W-60&&my>20&&my<H-20){named[s.ty]=1;label(NAME[s.ty],mx+ox*24,my+oy*24,col)}}
+ // ветер
+ if(L.wind){const st=W<600?9:6;for(let j=3;j<NY;j+=st)for(let i=3;i<NX;i+=st){const k=j*NX+i,u=U[k],v=V[k],sp=Math.hypot(u,v);if(sp<1.5)continue;
+  const len=Math.min(26,6+sp*1.1),ux=u/sp,uy=v/sp,x=X(i*dx),y=Y(j*dy);g.strokeStyle=g.fillStyle=sp>=20?'#c4141e':sp>=12?'#1c2a3c':'rgba(28,42,60,.65)';g.lineWidth=sp>=20?2.4:1.6;
+  g.beginPath();g.moveTo(x-ux*len/2,y-uy*len/2);g.lineTo(x+ux*len/2,y+uy*len/2);g.stroke();
+  g.beginPath();g.moveTo(x+ux*len/2,y+uy*len/2);g.lineTo(x+ux*len/2-ux*6-uy*4,y+uy*len/2-uy*6+ux*4);g.lineTo(x+ux*len/2-ux*6+uy*4,y+uy*len/2-uy*6-ux*4);g.fill()}
+  if(A.storm>=20){const k=A.stormAt;label('шторм '+A.storm+' м/с',X((k%NX)*dx),Y(((k/NX)|0)*dy)+18,'#fff','#c4141e')}}
+ // седловины
+ for(const s of A.saddles){const x=X(s.x),y=Y(s.y);g.strokeStyle='#5b2a86';g.lineWidth=2.5;g.beginPath();g.moveTo(x-8,y-8);g.lineTo(x+8,y+8);g.moveTo(x+8,y-8);g.lineTo(x-8,y+8);g.stroke();label('седловина',x,y+20,'#5b2a86')}
+ // города
+ if(L.city)for(const c of CITIES){const x=X(c.x),y=Y(c.y),w=A.cityT[c.n];g.fillStyle='#0e1c2b';g.beginPath();g.arc(x,y,4,0,7);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(x,y,1.8,0,7);g.fill();
+  label(c.n+' '+(w.t>0?'+':'')+w.t+'°',x,y-15,'#0e1c2b','rgba(255,255,255,.92)',12);if(W>=600)label(w.name,x,y+15,'#0e1c2b','rgba(255,255,255,.7)',12)}
+ // воздушные массы
+ for(const o of S.items){if(o.k!=='C'&&o.k!=='W')continue;const x=X(o.x),y=Y(o.y),t=(o.k==='C'?'холодная ':'тёплая ')+(o.T>0?'+':'')+Math.round(o.T)+'°',c=o.k==='C'?'#1f4fb0':'#c23a1a';
+  g.font='700 13px "Golos Text",sans-serif';const w=g.measureText(t).width+16;g.fillStyle=c;g.beginPath();g.roundRect(x-w/2,y-13,w,26,13);g.fill();
+  if(o.id===sel){g.strokeStyle='#ffde3a';g.lineWidth=3;g.stroke()}g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(t,x,y+1)}
+ // центры
+ for(const o of S.items){if(o.k!=='L'&&o.k!=='H')continue;const x=X(o.x),y=Y(o.y),c=o.k==='L'?'#d62b1f':'#1d4fc4',p=Math.round(pAt(o.x,o.y));
+  if(o.id===sel){g.fillStyle='rgba(255,222,58,.55)';g.beginPath();g.arc(x,y,24,0,7);g.fill()}
+  g.font='400 32px "Russo One",sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=5;g.strokeStyle='rgba(255,255,255,.9)';g.strokeText(o.k==='L'?'Н':'В',x,y);g.fillStyle=c;g.fillText(o.k==='L'?'Н':'В',x,y);
+  label(String(p),x,y+26,c,'rgba(255,255,255,.88)',12)}
+}
+
+// ---------- интерфейс ----------
+function resize(){const d=devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;K=W/WX;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);draw()}
+const ro=new ResizeObserver(resize);ro.observe(cv);
+function req(){if(pend)return;pend=1;requestAnimationFrame(()=>{pend=0;compute();draw();check();cities()})}
+let lastC='';function cities(){const h=CITIES.map(c=>{const w=A.cityT[c.n];return `<span><b>${c.n}</b> ${w.t>0?'+':''}${w.t}° · ${w.name}${w.w>=10?' · ветер '+w.w+' м/с':''}</span>`}).join('');if(h!==lastC){lastC=h;$('cities').innerHTML=h}}
+function stats(){$('sFound').textContent=S.found.length;$('sTotal').textContent=F.length;$('sScore').textContent=S.score;$('clock').textContent='День '+Math.floor(S.day)}
+
+function check(){
+ const have={cyclone:A.lows.length,anticyclone:A.highs.length,cold:A.cnt.cold>=4,warm:A.cnt.warm>=4,occl:A.cnt.occl>=3,stat:A.cnt.stat>=6,saddle:A.saddles.length,trough:A.troughs.length,ridge:A.ridges.length,storm:A.storm>=20,genesis:S.born>0};
+ for(const f of F)if(have[f.id]&&!S.found.includes(f.id)){S.found.push(f.id);S.newId=f.id;toast('Новое открытие: '+f.n);grid();stats()}
+ const m=MS[S.mi];
+ if(m&&S.dirty&&!S.mdone&&m.ok(A)){S.mdone=true;S.score+=100;toast('Задание выполнено! +100');stats();mission()}
+ save();
+}
+function mission(){const b=$('mission');
+ if(S.mi>=MS.length){b.innerHTML=`<div class="done">Все задания выполнены! Вы настоящий синоптик: ${S.score} очков.</div><button class="btn main" id="mAgain">Пройти заново</button>`;return}
+ b.innerHTML=`<div class="who">Задание ${S.mi+1} из ${MS.length}</div><div class="task">${MS[S.mi].t}</div>`+
+  (S.mdone?`<div class="done">Выполнено! +100 очков</div><button class="btn main" id="mNext">Следующее задание</button>`:`<div class="row"><button class="btn" id="mSkip">Пропустить</button></div>`)}
+const MYST=`<svg viewBox="0 0 58 46" width="52" height="42" aria-hidden="true"><path d="M14 40a10 10 0 0 1-1-20 13 13 0 0 1 25-5 10 10 0 0 1 12 10 8 8 0 0 1-2 15z" fill="#e8eef4"/><path d="M19 27q3 3 6 0M33 27q3 3 6 0" stroke="#3a4d63" stroke-width="2.2" fill="none" stroke-linecap="round"/><text x="47" y="12" font-family="Russo One,sans-serif" font-size="15" fill="#ff4d2e">?</text></svg>`;
+function grid(){$('grid').innerHTML=F.map((f,i)=>S.found.includes(f.id)?`<div class="card${S.newId===f.id?' new':''}"><div class="hd">${f.n}</div><div class="tx">${f.d}</div></div>`:
+ `<div class="card locked"><div class="hd">${MYST}<div><small>Явление №${String(i+1).padStart(2,'0')} засекречено</small>${f.q}</div></div><div class="tx">Синоптик шепчет: <i>ищите на карте</i></div><span class="stamp">Ещё не открыто</span></div>`).join('')}
+
+const KN={L:'Циклон',H:'Антициклон',C:'Холодная воздушная масса',W:'Тёплая воздушная масса'};
+function insp(){const b=$('insp'),o=S.items.find(q=>q.id===sel);
+ if(!o){b.innerHTML=`<h3>Как играть</h3><p class="muted">Выберите инструмент под картой и нажмите на карту, чтобы поставить циклон, антициклон или воздушную массу. Перетаскивайте их пальцем или мышью. Нажмите на значок, чтобы настроить его здесь. На телефоне карту удобнее смотреть, повернув его горизонтально.</p>`;return}
+ const sl=(id,n,min,max,st,v,f)=>`<div class="sl"><label for="${id}">${n}</label><span></span><b id="${id}v">${f(v)}</b><input type="range" id="${id}" min="${min}" max="${max}" step="${st}" value="${v}"></div>`;
+ let h=`<h3>${KN[o.k]}</h3>`;
+ if(o.k==='L'||o.k==='H'){h+=sl('iA',o.k==='L'?'Глубина':'Сила',4,40,1,o.A,v=>(o.k==='L'?'−':'+')+v+' гПа')+sl('iS','Размер',.08,.34,.01,o.s,v=>Math.round(v*8000/100)*100+' км');
+  if(o.k==='L')h+=sl('iG','Возраст',0,4,.1,o.age,v=>(+v).toFixed(1)+' сут · '+(v<1?'молодой':v<1.6?'зрелый':'старый'))}
+ else h+=sl('iT','Температура',-30,35,1,o.T,v=>(v>0?'+':'')+v+' °C')+sl('iR','Размер',.12,.5,.01,o.r,v=>Math.round(v*4000/100)*100+' км');
+ h+=`<div class="row"><button class="btn" id="iDel">Убрать</button><button class="btn" id="iOff">Снять выбор</button></div>`;b.innerHTML=h}
+$('insp').addEventListener('input',e=>{const o=S.items.find(q=>q.id===sel);if(!o)return;const v=+e.target.value,m={iA:'A',iS:'s',iG:'age',iT:'T',iR:'r'}[e.target.id];if(!m)return;o[m]=v;S.dirty=true;
+ const f={iA:v=>(o.k==='L'?'−':'+')+v+' гПа',iS:v=>Math.round(v*8000/100)*100+' км',iG:v=>v.toFixed(1)+' сут · '+(v<1?'молодой':v<1.6?'зрелый':'старый'),iT:v=>(v>0?'+':'')+v+' °C',iR:v=>Math.round(v*4000/100)*100+' км'}[e.target.id];$(e.target.id+'v').textContent=f(v);req()});
+$('insp').addEventListener('click',e=>{if(e.target.id==='iDel'){S.items=S.items.filter(q=>q.id!==sel);sel=null;S.dirty=true;insp();req()}if(e.target.id==='iOff'){sel=null;insp();req()}});
+$('mission').addEventListener('click',e=>{const id=e.target.id;if(id==='mNext'||id==='mSkip'){S.mi++;S.mdone=false;S.dirty=false;S.bornAt=S.born;mission();req()}if(id==='mAgain'){S.mi=0;S.mdone=false;S.dirty=false;mission()}save()});
+
+const TOOLS={tMove:'move',tL:'L',tH:'H',tC:'C',tW:'W',tDel:'del'};
+for(const id in TOOLS)$(id).onclick=()=>{tool=TOOLS[id];for(const j in TOOLS)$(j).setAttribute('aria-pressed',j===id)};
+for(const[id,k]of[['lIso','iso'],['lWind','wind'],['lTemp','temp'],['lRain','rain'],['lCity','city']])$(id).onchange=e=>{S.lay[k]=e.target.checked?1:0;draw();save()};
+document.querySelectorAll('[data-pre]').forEach(b=>b.onclick=()=>{S.items=PRE[+b.dataset.pre]().map(o=>({...o,id:uid++}));sel=null;S.day=1;S.dirty=true;insp();req()});
+
+// указатель
+let drag=null;
+const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/K,(e.clientY-r.top)/K]};
+const hit=(x,y)=>{let b=null,bd=1e9;for(const o of S.items){const d=Math.hypot(X(o.x)-X(x),Y(o.y)-Y(y)),lim=(o.k==='C'||o.k==='W')?46:26;if(d<lim&&d<bd){bd=d;b=o}}return b};
+cv.addEventListener('pointerdown',e=>{const[x,y]=pos(e),o=hit(x,y);
+ if(tool==='del'){if(o){S.items=S.items.filter(q=>q!==o);if(sel===o.id)sel=null;S.dirty=true;insp();req()}return}
+ if(o){sel=o.id;drag={o,dx:o.x-x,dy:o.y-y};cv.setPointerCapture(e.pointerId);insp();req();return}
+ if(tool==='move'){sel=null;insp();req();return}
+ const n={id:uid++,k:tool,x,y};if(tool==='L')Object.assign(n,{A:20,s:.17,age:1});if(tool==='H')Object.assign(n,{A:18,s:.22});if(tool==='C')Object.assign(n,{T:-12,r:.3});if(tool==='W')Object.assign(n,{T:22,r:.3});
+ S.items.push(n);sel=n.id;S.dirty=true;drag={o:n,dx:0,dy:0};cv.setPointerCapture(e.pointerId);insp();req()});
+cv.addEventListener('pointermove',e=>{if(!drag)return;const[x,y]=pos(e);drag.o.x=Math.max(-.1,Math.min(WX+.1,x+drag.dx));drag.o.y=Math.max(-.05,Math.min(1.05,y+drag.dy));S.dirty=true;req()});
+const up=()=>{drag=null};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+
+// ---------- время ----------
+function step(dt){
+ S.day+=dt;
+ for(const o of S.items){const k=cell(o.x,o.y);
+  if(o.k==='L'){o.x+=.11*dt;o.y-=.015*dt;o.age+=dt;
+   let near=0;for(const s of A.segs){const[q]=s.p;if(Math.hypot(q[0]-o.x,q[1]-o.y)<o.s*1.2){near=1;break}}
+   if(o.age<2.2&&near)o.A=Math.min(42,o.A+5*dt);else if(o.age>2.6)o.A-=4*dt;else o.A-=.5*dt}
+  else if(o.k==='H'){o.x+=.05*dt}
+  else{o.x+=(U[k]*.012+.04)*dt;o.y+=V[k]*.012*dt;o.T+=((A.TB[k]??o.T)-o.T)*.05*dt}}
+ S.items=S.items.filter(o=>o.x<WX+.35&&o.x>-.4&&o.y>-.3&&o.y<1.3&&!(o.k==='L'&&o.A<4));
+ if(!S.items.some(o=>o.id===sel)){sel=null;insp()}
+ if(S.day-lastSpawn>1.1){let best=null;for(const s of A.segs){if(s.ty!=='cold'&&s.ty!=='stat')continue;const[q]=s.p;if(q[0]>1.25||q[0]<.1||q[1]<.1||q[1]>.92)continue;
+   if(S.items.some(o=>o.k==='L'&&Math.hypot(o.x-q[0],o.y-q[1])<.36))continue;const pr=PR[cell(q[0],q[1])];if(!best||pr>best.pr)best={q,pr}}
+  if(best&&best.pr>.15){S.items.push({id:uid++,k:'L',x:best.q[0],y:best.q[1],A:6,s:.14,age:0});S.born++;lastSpawn=S.day;toast('На фронте родился новый циклон!')}}
+ if(S.day-lastMass>2.2&&S.items.filter(o=>o.k==='C'||o.k==='W').length<4){lastMass=S.day;const c=Math.random()<.5;S.items.push(c?{id:uid++,k:'C',x:-.15,y:.12+Math.random()*.2,T:-16,r:.32}:{id:uid++,k:'W',x:-.15,y:.7+Math.random()*.2,T:22,r:.32})}
+ if(S.day-lastMass>1&&!S.items.some(o=>o.k==='H')){S.items.push({id:uid++,k:'H',x:-.1,y:.55,A:16,s:.24})}
+ S.dirty=true;stats()}
+$('play').onclick=()=>{if(run){clearInterval(run);run=null;$('play').textContent='Запустить время';return}
+ lastSpawn=S.day;lastMass=S.day;$('play').textContent='Пауза';run=setInterval(()=>{step(reduce?.25:.05);req()},reduce?600:90)};
+
+// ---------- запуск ----------
+function start(d){let sv=null;try{sv=JSON.parse(localStorage.getItem('wf2-v1'))}catch(e){}
+ S=Object.assign(fresh(),sv||{},d&&d.items?d:{});uid=Math.max(uid,...S.items.map(o=>o.id+1),1);
+ for(const[id,k]of[['lIso','iso'],['lWind','wind'],['lTemp','temp'],['lRain','rain'],['lCity','city']])$(id).checked=!!S.lay[k];
+ stats();grid();mission();insp();compute();resize();check();cities()}
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+try{if('serviceWorker' in navigator&&window.top===window&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+}
+</script>
+</body>
+</html>
