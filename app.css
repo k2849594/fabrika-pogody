@@ -33,6 +33,11 @@ body{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
 /* Подпись автора */
 .credit{max-width:640px;margin:8px auto 14px;padding:0 16px;text-align:center;font:500 12px/1.45 "Golos Text",system-ui,sans-serif;color:rgba(255,255,255,.75);display:flex;flex-direction:column;gap:4px}
 .credit p{margin:0}
+.srst{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;margin:0 auto 10px;max-width:420px;font-size:13px;color:#fff}
+.srst span{flex-basis:100%}
+.srb{border:2px solid rgba(255,255,255,.6);background:transparent;color:#fff;border-radius:10px;min-height:40px;padding:0 14px;font:600 13px "Golos Text",system-ui,sans-serif;cursor:pointer}
+.srb.warn{background:#fff;color:#c4141e;border-color:#fff}
+.srb:focus-visible{outline:3px solid #ffde3a;outline-offset:2px}
 .kino{margin:0 auto 6px;padding:10px 14px;max-width:420px;border-left:3px solid rgba(255,255,255,.55);background:rgba(255,255,255,.1);border-radius:10px;text-align:left}
 .kino blockquote{margin:0;font:600 14px/1.4 "Golos Text",system-ui,sans-serif;font-style:italic;color:#fff}
 .kino figcaption{margin-top:4px;font-size:12px;color:rgba(255,255,255,.75)}

@@ -77,7 +77,7 @@ h2{color:#fff;font:400 24px "Russo One",sans-serif;margin:26px 0 12px}
     <h1>Фабрика погоды</h1>
     <p>Собирайте погоду из температуры, влажности, давления и ветра, двигайте циклоны по карте, разбирайтесь, откуда берутся туманы и облака, и узнавайте, чем каждое явление грозит самолётам.</p>
     <div class="prog"><div class="top"><span>Открыто явлений</span><span><b id="pAll">0</b> из <span id="pTot">112</span></span></div><div class="bar"><i id="pBar" style="width:0"></i></div>
-      <div class="rst" id="rst"><button class="rb" id="rstAsk">Сбросить прогресс</button></div></div>
+      <div class="rst" id="rst"><button class="rb" id="rstAsk">Сбросить весь прогресс</button></div></div>
   </div>
 
   <section class="hello" id="hello" hidden aria-labelledby="helloT">
@@ -148,8 +148,8 @@ set(1,a,16);set(2,b,11);set(3,c,85);
 const kd=Object.keys(get('wf-kont').done||{}).length;$('b5').style.width=(100*kd/27)+'%';$('t5').textContent=kd+' из 27';
 const st=Object.values(get('wf-route').done||{}).reduce((x,y)=>x+y,0);$('b4').style.width=(100*st/15)+'%';$('t4').textContent=st+' из 15 ★';
 const KEYS=['wf-v1','wf2-v1','wf3-v1','wf-kont','wf-route','wf-metar','wf-quiz','wf-snd'];
-const rstIdle=()=>{$('rst').innerHTML='<button class="rb" id="rstAsk">Сбросить прогресс</button>';$('rstAsk').onclick=rstConfirm};
-const rstConfirm=()=>{$('rst').innerHTML='<span>Стереть все открытые явления, очки и задания на этом устройстве? <i class="rq">«От полётов отстранить, 100 грамм не давать, назначить дежурным… вечным дежурным по аэродрому» (к/ф «В бой идут одни старики»)</i></span><button class="rb warn" id="rstYes">Да, сбросить</button><button class="rb" id="rstNo">Отмена</button>';
+const rstIdle=()=>{$('rst').innerHTML='<button class="rb" id="rstAsk">Сбросить весь прогресс</button>';$('rstAsk').onclick=rstConfirm};
+const rstConfirm=()=>{$('rst').innerHTML='<span>Стереть все открытые явления, очки и задания во всех разделах на этом устройстве? Чтобы сбросить один раздел, используйте кнопку внизу его экрана. <i class="rq">«От полётов отстранить, 100 грамм не давать, назначить дежурным… вечным дежурным по аэродрому» (к/ф «В бой идут одни старики»)</i></span><button class="rb warn" id="rstYes">Да, сбросить</button><button class="rb" id="rstNo">Отмена</button>';
  $('rstYes').onclick=()=>{try{KEYS.forEach(k=>localStorage.removeItem(k))}catch(e){}location.reload()};$('rstNo').onclick=rstIdle;$('rstNo').focus()};
 $('rstAsk').onclick=rstConfirm;
 try{if(!localStorage.getItem('wf-hello')){$('hello').hidden=false;$('helloGo').onclick=()=>{localStorage.setItem('wf-hello','1');$('hello').hidden=true}}}catch(e){$('hello').hidden=false}
