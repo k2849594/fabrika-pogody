@@ -22,9 +22,24 @@ const KINO={
  'route.html':['От винта!','В бой идут одни старики',1973],
  'sounding.html':['И парашют… тю-тю…','В бой идут одни старики',1973],
  'aviation.html':['— Садитесь, пожалуйста.<br>— Спасибо, я пешком постою.','Мимино',1977]};
+// Сброс прогресса отдельного раздела (общий сброс — на главной)
+const RST={
+ 'local.html':['уровня 1',['wf-v1'],'открытые явления уровня 1'],
+ 'level2.html':['уровня 2',['wf2-v1'],'открытые явления уровня 2'],
+ 'phenomena.html':['Мастерской',['wf3-v1'],'все открытые явления Мастерской'],
+ 'continents.html':['раздела «Континенты»',['wf-kont'],'задания и викторину по континентам'],
+ 'compare.html':['раздела «Континенты»',['wf-kont'],'задания и викторину по континентам'],
+ 'route.html':['маршрута',['wf-route'],'результаты полётов по маршруту'],
+ 'metar.html':['METAR и TAF',['wf-metar','wf-quiz'],'результаты заданий METAR и TAF'],
+ 'sounding.html':['раздела «По вертикали»',['wf-snd'],'результаты раздела «По вертикали»']};
+const secReset=()=>{const r=RST[here];if(!r)return null;const d=document.createElement('div');d.className='srst';
+ const idle=()=>{d.innerHTML=`<button type="button" class="srb">Сбросить прогресс ${r[0]}</button>`;d.querySelector('button').onclick=ask};
+ const ask=()=>{d.innerHTML=`<span>Стереть ${r[2]} на этом устройстве? Остальные разделы не изменятся.</span><button type="button" class="srb warn">Да, сбросить</button><button type="button" class="srb">Отмена</button>`;
+  const [y,n]=d.querySelectorAll('button');y.onclick=()=>{try{r[1].forEach(k=>localStorage.removeItem(k))}catch(e){}location.reload()};n.onclick=()=>{idle();d.querySelector('button').focus()};n.focus()};
+ idle();return d};
 const put=()=>{const s=document.querySelector('[data-tabbar]');if(s)s.replaceWith(nav);else document.body.prepend(nav);
  const sn=document.querySelector('[data-subnav]');if(sn){const k=sn.dataset.subnav==='kont',d=document.createElement('nav');d.className='subnav'+(k?' kn':'');d.setAttribute('aria-label',k?'Разделы о континентах':'Разделы для пилотов');d.innerHTML=(k?KONT:PILOT).map(([h,n])=>`<a href="${h}"${h===here?' aria-current="page"':''}>${n}</a>`).join('');sn.replaceWith(d)}
- if(!document.querySelector('.credit')){const c=document.createElement('div');c.className='credit';const q=KINO[here];c.innerHTML=(q?`<figure class="kino"><blockquote>${q[0]}</blockquote><figcaption>— к/ф «${q[1]}», ${q[2]}</figcaption></figure>`:'')+'<p>Материал предназначен только для обучения и тренировки. Не используйте его для подготовки и выполнения реальных полётов: для этого существуют официальные метеосводки и прогнозы.</p><p>Сделано by Konstantin Yuryev</p>';document.body.append(c)}};
+ if(!document.querySelector('.credit')){const c=document.createElement('div');c.className='credit';const q=KINO[here];c.innerHTML=(q?`<figure class="kino"><blockquote>${q[0]}</blockquote><figcaption>— к/ф «${q[1]}», ${q[2]}</figcaption></figure>`:'')+'<p>Материал предназначен только для обучения и тренировки. Не используйте его для подготовки и выполнения реальных полётов: для этого существуют официальные метеосводки и прогнозы.</p><p>Сделано by Konstantin Yuryev</p>';const sr=secReset();if(sr)c.prepend(sr);document.body.append(c)}};
 document.readyState==='loading'?document.addEventListener('DOMContentLoaded',put):put();
 
 // Уровни опасности для полётов
