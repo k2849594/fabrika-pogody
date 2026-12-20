@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Погода континентов</title>
+<meta name="claude:search" content="Раздел игры «Фабрика погоды»: карты климата девяти регионов Земли (Европа, Сибирь, муссонная Азия, Северная и Южная Америка, Африка, Австралия, Антарктида, тропические океаны). Для января и июля показаны центры действия атмосферы, фронты, муссоны, пути циклонов и ураганов, местные ветры и опасности для полётов, с заданиями «найди на карте».">
+<meta name="theme-color" content="#2f7fd0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Погода">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="pilot.css">
+<link rel="stylesheet" href="app.css">
+<script src="app.js"></script>
+<script src="kont.js"></script>
+<script src="kont-map.js"></script>
+<style>
+.regs{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.regs button{border:2px solid rgba(255,255,255,.5);background:transparent;color:#fff;border-radius:12px;min-height:44px;padding:0 14px;font:600 15px "Golos Text",sans-serif;cursor:pointer;display:flex;align-items:center;gap:8px}
+.regs button i{width:12px;height:12px;border-radius:50%;background:var(--c);box-shadow:0 0 0 1.5px #fff;flex:none}
+.regs button[aria-pressed=true]{background:#fff;color:#0e1c2b;border-color:#fff}
+.regs button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.regs button .ok{margin-left:auto;font-size:12px;opacity:.8}
+@media(max-width:600px){.regs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}.regs button{font-size:13.5px;line-height:1.15;padding:4px 6px 4px 8px;text-align:left;display:grid;grid-template-columns:10px 1fr;gap:1px 6px;align-content:center}.regs button i{width:10px;height:10px}.regs button .ok{margin-left:0;grid-column:2;font-weight:500}}
+.mapw{position:relative;background:#2f6fb0}
+.mapw.wide{overflow-x:auto;-webkit-overflow-scrolling:touch}
+@media(max-width:900px){.mapw.wide svg{min-width:900px}}@media(min-width:901px){.mapw .hint{display:none}}
+.mapw svg{display:block;width:100%;height:auto;-webkit-user-select:none;user-select:none}
+.mapw .hint{position:sticky;left:0;display:block;font-size:13px;color:#fff;padding:4px 10px;background:rgba(0,0,0,.3)}
+svg .o{cursor:pointer}
+svg.has-sel .o:not(.sel){opacity:.3}
+svg .o.sel{filter:drop-shadow(0 0 2px #fff)}
+svg .lab{font-family:"Golos Text",sans-serif;font-weight:700;fill:#fff;paint-order:stroke;stroke:rgba(6,20,36,.85);stroke-linejoin:round;pointer-events:none}
+svg .glab{font-family:"Golos Text",sans-serif;fill:rgba(255,255,255,.75);pointer-events:none}
+@keyframes pulse{50%{opacity:.25}}
+svg .o.hl{animation:pulse 1s 4}
+@media(prefers-reduced-motion:reduce){svg .o.hl{animation:none;filter:drop-shadow(0 0 3px #ffd84a)}}
+.seas{display:flex;gap:6px;padding:10px 12px 0;flex-wrap:wrap}
+.seas .chip{flex:1 1 140px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2;padding:6px 10px}
+.seas .chip small{font-weight:500;color:var(--soft);font-size:13px}
+.objs{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px 14px}
+.objs button{border:0;background:var(--chip);color:var(--ink);border-radius:10px;min-height:40px;padding:4px 10px;font:600 14px "Golos Text",sans-serif;cursor:pointer;display:flex;align-items:center;gap:6px;text-align:left}
+.objs button[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+.objs button .sy{width:18px;height:18px;flex:none}
+.objs button.seen::after{content:"✓";color:var(--ok);font-weight:700}
+.objs button[aria-pressed=true].seen::after{color:inherit}
+.objs button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+details.leg{padding:0 12px 12px}
+details.leg summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center}
+.lg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px 12px;font-size:14px}
+.lg span{display:flex;align-items:center;gap:8px}
+.lg svg{width:34px;height:20px;flex:none;background:#2f6fb0;border-radius:4px}
+.tag{display:inline-block;background:var(--chip);border-radius:8px;padding:2px 8px;font-size:13px;font-weight:600;margin-right:4px}
+.facts2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+@media(max-width:600px){.facts2{grid-template-columns:minmax(0,1fr)}}
+.facts2 div{background:var(--chip);border-radius:12px;padding:10px 12px;font-size:15px}
+.facts2 b{display:block;font-size:13px;color:var(--soft);text-transform:uppercase;letter-spacing:.3px;margin-bottom:2px}
+.diff{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
+.hzb{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center;font-size:14px}
+.hzb .m{display:flex;gap:3px}
+.hzb .m i{flex:1;height:10px;border-radius:3px;background:var(--line)}
+.hzb .m.av1 i:nth-child(-n+1),.hzb .m.av2 i:nth-child(-n+2),.hzb .m.av3 i:nth-child(-n+3){background:var(--avc)}
+.hzb small{grid-column:1/-1;color:var(--soft);margin-top:-4px;font-size:13px}
+.task{border:2px dashed var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.task .q{font-weight:600}
+.done{background:var(--ok);color:#fff;border-radius:12px;padding:10px 12px;font-weight:600}
+.cmp{display:flex;align-items:center;justify-content:center;text-decoration:none}
+.full{margin-top:16px}
+</style>
+</head>
+<body>
+<div data-tabbar></div>
+<div class="wrap">
+  <header>
+    <a class="brand" href="index.html">Фабрика погоды · Континенты</a>
+    <h1>Погода континентов</h1>
+    <p>Законы атмосферы везде одни, но океаны, горы и широта делают погоду каждого региона своей. Выберите регион и месяц, нажимайте на циклоны, фронты и ветры, чтобы узнать, чем они опасны для полётов.</p>
+  </header>
+  <div data-subnav="kont"></div>
+  <div class="regs" id="regs" role="group" aria-label="Регион"></div>
+
+  <div class="main">
+    <div class="col">
+      <div class="scene">
+        <div class="mapw" id="mapw"></div>
+        <div class="seas" id="seas" role="group" aria-label="Месяц"></div>
+        <div class="objs" id="objs" aria-label="Объекты на карте"></div>
+        <details class="leg"><summary>Условные знаки</summary><div class="lg" id="leg"></div></details>
+      </div>
+    </div>
+    <div class="col">
+      <div class="panel" id="info" aria-live="polite"></div>
+      <div class="panel"><h3>Найдите на карте</h3><div id="task"></div></div>
+    </div>
+  </div>
+
+  <div class="panel full" id="feat"></div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+{
+const $=id=>document.getElementById(id),K=window.KONT,A=window.AVIA,MAP=window.KMAP,NS='http://www.w3.org/2000/svg';
+const ld=()=>{try{return JSON.parse(localStorage.getItem('wf-kont'))||{}}catch(e){return{}}};
+const S=Object.assign({seen:{},done:{},reg:'europe',mon:'1'},ld());
+const save=()=>{try{localStorage.setItem('wf-kont',JSON.stringify(S))}catch(e){}};
+let toastT;const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2800)};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let R,sel=null;
+try{const h=location.hash.slice(1);if(K.BY[h])S.reg=h}catch(e){}
+
+// ---------- проекция ----------
+const T15=Math.tan(Math.PI/12);
+function P(r,lon,lat){
+ if(r.pr==='ps'){const q=Math.tan((90+lat)*Math.PI/360)/T15*30,a=lon*Math.PI/180;return[q*Math.sin(a),-q*Math.cos(a)]}
+ return[lon*r.c,-lat]}
+function vb(r){if(r.pr==='ps')return[-r.R,-r.R,2*r.R,2*r.R];const b=r.b;return[b[0]*r.c,-b[3],(b[1]-b[0])*r.c,b[3]-b[2]]}
+const visible=o=>!o.s||o.s===S.mon;
+// сглаженная линия через точки (Катмулл-Ром)
+function curve(pts,closed){if(pts.length<3&&!closed)return'M'+pts.map(p=>p.map(v=>v.toFixed(2)).join(' ')).join('L');
+ const n=pts.length,g=i=>closed?pts[(i+n)%n]:pts[Math.max(0,Math.min(n-1,i))];let d='M'+g(0).map(v=>v.toFixed(2)).join(' ');
+ for(let i=0;i<(closed?n:n-1);i++){const p0=g(i-1),p1=g(i),p2=g(i+1),p3=g(i+2);
+  const c1=[p1[0]+(p2[0]-p0[0])/6,p1[1]+(p2[1]-p0[1])/6],c2=[p2[0]-(p3[0]-p1[0])/6,p2[1]-(p3[1]-p1[1])/6];
+  d+='C'+[c1,c2,p2].map(p=>p.map(v=>v.toFixed(2)).join(' ')).join(' ')}
+ return d+(closed?'Z':'')}
+// точки вдоль линии через равные промежутки: [x,y,ux,uy]
+function along(pts,step,off){const out=[];let next=off,dist=0;
+ for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy);if(!L)continue;
+  while(next<=dist+L){const t=next-dist;out.push([a[0]+dx*t/L,a[1]+dy*t/L,dx/L,dy/L]);next+=step}dist+=L}
+ return out}
+// подробная ломаная по кривой (для значков фронта)
+function dense(pts,closed){const n=pts.length,g=i=>closed?pts[(i+n)%n]:pts[Math.max(0,Math.min(n-1,i))],out=[];
+ for(let i=0;i<(closed?n:n-1);i++){const p0=g(i-1),p1=g(i),p2=g(i+1),p3=g(i+2);
+  for(let k=0;k<12;k++){const t=k/12,t2=t*t,t3=t2*t;
+   out.push([0,1].map(j=>.5*((2*p1[j])+(-p0[j]+p2[j])*t+(2*p0[j]-5*p1[j]+4*p2[j]-p3[j])*t2+(-p0[j]+3*p1[j]-3*p2[j]+p3[j])*t3)))}}
+ out.push(closed?g(0):g(n-1));return out}
+
+const COL={cold:'#5ec8ff',warm:'#ff7a52',moist:'#3be0a0',dry:'#f2c063',wind:'#ffffff',track:'#ff6fb0'};
+const ZC={storm:['#ff4d2e',.32],fog:['#ffffff',.4],dry:['#e3a43a',.42],heat:['#ff7a1a',.38],cold:['#9fe0ff',.3],rain:['#3be0a0',.3]};
+
+function el(tag,at,parent){const e=document.createElementNS(NS,tag);for(const k in at)e.setAttribute(k,at[k]);if(parent)parent.append(e);return e}
+function arrowHead(g,p,ux,uy,s,fill){const nx=-uy,ny=ux;el('path',{d:`M${p[0]+ux*s} ${p[1]+uy*s}L${p[0]-ux*s*.6+nx*s*.75} ${p[1]-uy*s*.6+ny*s*.75}L${p[0]-ux*s*.6-nx*s*.75} ${p[1]-uy*s*.6-ny*s*.75}Z`,fill},g)}
+
+function draw(){
+ const r=R,v=vb(r),w=$('mapw');w.innerHTML='';w.className='mapw'+(r.wide?' wide':'');
+ const u=v[2]/(r.wide?900:380);   // размер одного «экранного пикселя» в единицах карты
+ const svg=el('svg',{viewBox:v.join(' '),role:'img','aria-label':'Карта: '+r.n});w.append(svg);
+ el('rect',{x:v[0],y:v[1],width:v[2],height:v[3],fill:'#2f6fb0'},svg);
+ // сетка
+ const grid=el('g',{stroke:'rgba(255,255,255,.18)','stroke-width':.8*u,fill:'none'},svg);
+ if(r.pr==='eq'){const b=r.b;
+  for(let la=Math.ceil(b[2]/10)*10;la<=b[3];la+=10)el('path',{d:`M${b[0]*r.c} ${-la}H${b[1]*r.c}`},grid);
+  for(let lo=Math.ceil(b[0]/10)*10;lo<=b[1];lo+=10)el('path',{d:`M${lo*r.c} ${-b[3]}V${-b[2]}`},grid);
+  [[0,'экватор'],[23.44,'северный тропик'],[-23.44,'южный тропик'],[66.56,'полярный круг'],[-66.56,'полярный круг']].forEach(([la,n])=>{if(la>b[2]&&la<b[3]){el('path',{d:`M${b[0]*r.c} ${-la}H${b[1]*r.c}`,stroke:'rgba(255,255,255,.45)','stroke-dasharray':`${4*u} ${3*u}`},grid);
+   const t=el('text',{x:b[0]*r.c+4*u,y:-la-3*u,'font-size':10*u,class:'glab'},svg);t.textContent=n}})}
+ else{[-50,-60,-70,-80].forEach(la=>{const q=P(r,0,la);el('circle',{cx:0,cy:0,r:-q[1]},grid)});
+  for(let lo=0;lo<360;lo+=30){const a=P(r,lo,-50);el('path',{d:`M0 0L${a[0]} ${a[1]}`},grid)}
+  const q=P(r,0,-66.56);el('circle',{cx:0,cy:0,r:-q[1],stroke:'rgba(255,255,255,.45)','stroke-dasharray':`${4*u} ${3*u}`,fill:'none','stroke-width':.8*u},svg);
+  const t=el('text',{x:3*u,y:q[1]-3*u,'font-size':10*u,class:'glab'},svg);t.textContent='полярный круг';
+  [[0,'0°'],[90,'90° в. д.'],[180,'180°'],[-90,'90° з. д.']].forEach(([lo,n])=>{const a=P(r,lo,-52.5);const t=el('text',{x:a[0],y:a[1],'font-size':10*u,class:'glab','text-anchor':'middle','dominant-baseline':'middle'},svg);t.textContent=n})}
+ // суша
+ const land={fill:'#d8cfa6',stroke:'#7d7454','stroke-width':.6*u,'vector-effect':'non-scaling-stroke'};
+ if(r.pr==='ps')el('path',{...land,d:MAP.A,fill:'#eef4f8',stroke:'#9fb4c4'},svg);
+ else[0].concat(r.wide?[360]:[]).forEach(sh=>{const g=el('g',{transform:`scale(${r.c} 1) translate(${sh} 0)`},svg);el('path',{...land,d:MAP.W},g);el('path',{d:MAP.L,fill:'#2f6fb0'},g)});
+ // объекты: сначала области, потом линии, потом точки и центры
+ const order={z:0,m:1,f:2,a:3,p:4,L:5,H:5};
+ const os=r.O.filter(visible).slice().sort((a,b)=>order[a.t]-order[b.t]);
+ const objL=el('g',{},svg);LAY=el('g',{},svg);
+ for(const o of os){const g=el('g',{class:'o','data-id':o.id},objL);g.addEventListener('click',e=>{e.stopPropagation();pick(o.id)});drawObj(g,o,r,u)}
+ svg.addEventListener('click',()=>pick(null));
+ // подписи не должны вылезать за край карты
+ svg.querySelectorAll('text.lab').forEach(t=>{try{const b=t.getBBox(),m=3*u,x=+t.getAttribute('x');
+  if(b.x<v[0]+m)t.setAttribute('x',x+(v[0]+m-b.x));else if(b.x+b.width>v[0]+v[2]-m)t.setAttribute('x',x-(b.x+b.width-(v[0]+v[2]-m)));
+  if(b.y+b.height>v[1]+v[3]-m)t.setAttribute('y',+t.getAttribute('y')-(b.y+b.height-(v[1]+v[3]-m)))}catch(e){}});
+ if(r.wide){const h=document.createElement('span');h.className='hint';h.textContent='Карту можно листать вбок →';w.prepend(h)}
+ mark()}
+
+function drawObj(g,o,r,u){
+ const pr=p=>P(r,p[0],p[1]);
+ if(o.t==='z'){const c=pr(o.p);let rx,ry;if(r.pr==='ps'){const q=pr([o.p[0],o.p[1]+o.r[1]]);rx=ry=Math.hypot(q[0]-c[0],q[1]-c[1])}else{rx=o.r[0]*r.c;ry=o.r[1]}
+  const[col,a]=ZC[o.k];el('ellipse',{cx:c[0],cy:c[1],rx,ry,fill:col,'fill-opacity':a,stroke:col,'stroke-width':1.6*u,'stroke-dasharray':`${4*u} ${3*u}`},g);
+  if(o.lb)lab(g,c[0],c[1]+4*u,o.lb,u,'middle')}
+ else if(o.t==='m'){const pts=o.p.map(pr),d=curve(pts);
+  el('path',{d,stroke:'transparent','stroke-width':18*u,fill:'none'},g);
+  el('path',{d,stroke:'#6b4421','stroke-width':7*u,fill:'none','stroke-linecap':'round'},g);
+  el('path',{d,stroke:'#c9a36b','stroke-width':2.4*u,fill:'none','stroke-dasharray':`${2*u} ${4*u}`,'stroke-linecap':'round'},g)}
+ else if(o.t==='f'){let pts,closed=!!o.ring;
+  if(o.ring){pts=[];for(let lo=0;lo<360;lo+=20)pts.push(pr([lo,o.ring]))}else pts=o.p.map(pr);
+  const d=curve(pts,closed);el('path',{d,stroke:'transparent','stroke-width':18*u,fill:'none'},g);
+  if(o.k==='itcz'){el('path',{d,stroke:'#ffb03b','stroke-width':6*u,fill:'none','stroke-opacity':.35,'stroke-linecap':'round'},g);el('path',{d,stroke:'#ffb03b','stroke-width':2.4*u,fill:'none','stroke-dasharray':`${7*u} ${4*u}`},g)}
+  else{const C=o.k==='warm'?'#e0482b':o.k==='stat'?'#1d4fc4':'#1d4fc4';
+   if(o.k==='stat'&&o.ring){el('path',{d,stroke:'#b0352a','stroke-width':2.6*u,fill:'none','stroke-dasharray':`${10*u} ${5*u}`},g)}
+   else{const dp=dense(pts,closed);
+    if(o.k==='stat'){const segs=along(dp,12*u,0);for(let i=0;i<segs.length-1;i++){const a=segs[i],b=segs[i+1];el('path',{d:`M${a[0]} ${a[1]}L${b[0]} ${b[1]}`,stroke:i%2?'#e0482b':'#1d4fc4','stroke-width':3*u},g)}}
+    else el('path',{d,stroke:C,'stroke-width':3*u,fill:'none'},g);
+    along(dp,22*u,8*u).forEach(([x,y,ux,uy],i)=>{const nx=-uy,ny=ux,s=5*u;   // справа по ходу линии
+     const warm=o.k==='warm'||(o.k==='stat'&&i%2),side=o.k==='stat'&&i%2?-1:1;
+     if(warm){const a0=Math.atan2(uy,ux);el('path',{d:`M${x-ux*s} ${y-uy*s}A${s} ${s} 0 0 ${side>0?1:0} ${x+ux*s} ${y+uy*s}Z`,fill:'#e0482b'},g)}
+     else el('path',{d:`M${x-ux*s} ${y-uy*s}L${x+nx*s*1.3*side} ${y+ny*s*1.3*side}L${x+ux*s} ${y+uy*s}Z`,fill:'#1d4fc4'},g)})}}}
+ else if(o.t==='a'){const lines=o.m?o.p:[o.p],col=COL[o.k];
+  lines.forEach(ln=>{const pts=ln.map(pr),d=curve(pts);
+   el('path',{d,stroke:'transparent','stroke-width':18*u,fill:'none'},g);
+   const sw=o.k==='track'?2.6*u:4.4*u;
+   if(o.k!=='track')el('path',{d,stroke:'rgba(6,20,36,.45)','stroke-width':sw+2.4*u,fill:'none','stroke-linecap':'round'},g);
+   el('path',{d,stroke:col,'stroke-width':sw,fill:'none','stroke-linecap':'round',...(o.k==='track'?{'stroke-dasharray':`${6*u} ${4*u}`}:{})},g);
+   const dp=dense(pts),a=dp[dp.length-2],b=dp[dp.length-1],L=Math.hypot(b[0]-a[0],b[1]-a[1])||1;
+   arrowHead(g,b,(b[0]-a[0])/L,(b[1]-a[1])/L,(o.k==='track'?7:8)*u,col)})}
+ else if(o.t==='p'){const c=pr(o.p);el('circle',{cx:c[0],cy:c[1],r:12*u,fill:'transparent'},g);
+  el('circle',{cx:c[0],cy:c[1],r:6.5*u,fill:'#fff',stroke:'#0e1c2b','stroke-width':1.5*u},g);el('circle',{cx:c[0],cy:c[1],r:2.6*u,fill:'#ff4d2e'},g);
+  if(o.lb)lab(g,c[0]+(o.la==='end'?-9:9)*u,c[1]+4*u,o.lb,u,o.la||'start')}
+ else{const c=pr(o.p),L=o.t==='L',S=R.hemi==='S'||(R.hemi!=='N'&&o.p[1]<0);
+  const cw=L?S:!S,col=L?'#d62b1f':'#1d4fc4',rr=17*u,a0=-Math.PI/2,a1=a0+(cw?1:-1)*1.5*Math.PI;
+  const p0=[c[0]+rr*Math.cos(a0),c[1]+rr*Math.sin(a0)],p1=[c[0]+rr*Math.cos(a1),c[1]+rr*Math.sin(a1)];
+  el('circle',{cx:c[0],cy:c[1],r:20*u,fill:'transparent'},g);
+  el('path',{d:`M${p0[0]} ${p0[1]}A${rr} ${rr} 0 1 ${cw?1:0} ${p1[0]} ${p1[1]}`,stroke:'#fff','stroke-width':2*u,fill:'none'},g);
+  const tx=cw?-Math.sin(a1):Math.sin(a1),ty=cw?Math.cos(a1):-Math.cos(a1);arrowHead(g,p1,tx,ty,4.5*u,'#fff');
+  el('circle',{cx:c[0],cy:c[1],r:11*u,fill:'#fff',stroke:col,'stroke-width':2*u},g);
+  if(o.tc){for(const s of[1,-1])el('path',{d:`M${c[0]} ${c[1]-6*u*s}A${8*u} ${8*u} 0 0 ${cw?1:0} ${c[0]+(cw?7:-7)*u*s} ${c[1]+4*u*s}`,stroke:col,'stroke-width':2.4*u,fill:'none'},g);el('circle',{cx:c[0],cy:c[1],r:4*u,fill:col},g)}
+  else{const t=el('text',{x:c[0],y:c[1]+.5*u,'font-size':15*u,'text-anchor':'middle','dominant-baseline':'central',fill:col,'font-family':'"Russo One",sans-serif'},g);t.textContent=L?'Н':'В'}
+  lab(g,c[0],c[1]+rr+13*u,o.lb||o.n,u,'middle')}}
+// подписи лежат в верхнем слое, чтобы их не закрывали линии
+let LAY=null;
+function lab(g,x,y,s,u,anchor){const lg=el('g',{class:'o','data-id':g.dataset.id},LAY);const t=el('text',{x,y,'font-size':11.5*u,class:'lab','stroke-width':3*u,'text-anchor':anchor},lg);t.textContent=s}
+
+// значок для списка объектов
+function sym(o){const sw='<svg class="sy" viewBox="0 0 18 18" aria-hidden="true">';
+ if(o.t==='L'||o.t==='H'){const c=o.t==='L'?'#d62b1f':'#1d4fc4';return sw+`<circle cx="9" cy="9" r="7.5" fill="#fff" stroke="${c}" stroke-width="1.6"/><text x="9" y="13" font-size="10" text-anchor="middle" fill="${c}" font-family="Russo One,sans-serif">${o.t==='L'?'Н':'В'}</text></svg>`}
+ if(o.t==='z'){const[c]=ZC[o.k];return sw+`<ellipse cx="9" cy="9" rx="8" ry="5.5" fill="${c}" fill-opacity=".6" stroke="${c}"/></svg>`}
+ if(o.t==='m')return sw+'<path d="M2 15L7 5l3 5 2-3 4 8z" fill="#8b5a2b"/></svg>';
+ if(o.t==='f')return sw+(o.k==='itcz'?'<path d="M1 9h16" stroke="#ffb03b" stroke-width="3" stroke-dasharray="4 2"/>':o.k==='stat'?'<path d="M1 9h8" stroke="#1d4fc4" stroke-width="2.4"/><path d="M9 9h8" stroke="#e0482b" stroke-width="2.4"/><path d="M3 9l2.5 5L8 9z" fill="#1d4fc4"/><path d="M10 9a3 3 0 0 0 6 0z" fill="#e0482b" transform="rotate(180 13 9)"/>':'<path d="M1 7h16" stroke="#1d4fc4" stroke-width="2.4"/><path d="M3 7l3 6 3-6zM10 7l3 6 3-6z" fill="#1d4fc4"/>')+'</svg>';
+ if(o.t==='a'){const c=COL[o.k];return sw+`<path d="M2 12C6 4 10 14 15 6" stroke="${c==='#ffffff'?'#7a8a9a':c}" stroke-width="2.6" fill="none" ${o.k==='track'?'stroke-dasharray="3 2"':''}/></svg>`}
+ return sw+'<circle cx="9" cy="9" r="6" fill="#fff" stroke="#0e1c2b" stroke-width="1.5"/><circle cx="9" cy="9" r="2.5" fill="#ff4d2e"/></svg>'}
+
+// ---------- интерфейс ----------
+function regs(){$('regs').innerHTML=K.R.map(r=>{const n=r.tasks.filter((_,i)=>S.done[r.id+':'+i]).length;
+ return`<button style="--c:${r.col}" data-r="${r.id}" aria-pressed="${r.id===S.reg}"><i></i>${esc(r.sh)}<span class="ok">${n}/${r.tasks.length}</span></button>`}).join('');
+ $('regs').querySelectorAll('button').forEach(b=>b.onclick=()=>setReg(b.dataset.r))}
+function seas(){$('seas').innerHTML=['1','7'].map(m=>`<button class="chip" data-m="${m}" aria-pressed="${m===S.mon}">${m==='1'?'Январь':'Июль'}<small>${esc(R.lab[m])}</small></button>`).join('');
+ $('seas').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.mon=b.dataset.m;save();if(sel&&!visible(R.O.find(o=>o.id===sel)))sel=null;render()})}
+function objs(){$('objs').innerHTML=R.O.filter(visible).map(o=>`<button data-id="${o.id}" aria-pressed="${o.id===sel}" class="${S.seen[R.id+':'+o.id]?'seen':''}">${sym(o)}${esc(o.n)}</button>`).join('');
+ $('objs').querySelectorAll('button').forEach(b=>b.onclick=()=>pick(b.dataset.id===sel?null:b.dataset.id))}
+function mark(){const svg=$('mapw').querySelector('svg');if(!svg)return;svg.classList.toggle('has-sel',!!sel);svg.querySelectorAll('.o').forEach(g=>g.classList.toggle('sel',g.dataset.id===sel))}
+const seasonTxt=o=>o.s?`<span class="tag">${o.s==='1'?'январь':'июль'}: ${esc(R.lab[o.s])}</span>`:'<span class="tag">круглый год</span>';
+const KIND={L:'Циклон, область низкого давления',H:'Антициклон, область высокого давления',f:'Фронт или пояс',a:'Поток воздуха или путь вихрей',m:'Горы',z:'Область',p:'Место'};
+function info(){const o=sel&&R.O.find(x=>x.id===sel);
+ if(!o){$('info').innerHTML=`<h3>${esc(R.n)}</h3><p style="margin:0">${esc(R.sum)}</p><p class="muted">Нажмите на значок на карте или на название в списке под картой.</p>`;return}
+ let rot='';if(o.t==='L'||o.t==='H'){const S2=R.hemi==='S'||(R.hemi!=='N'&&o.p[1]<0),cw=o.t==='L'?S2:!S2;rot=`<p class="muted">${S2?'Южное':'Северное'} полушарие: ветер вокруг ${o.t==='L'?'циклона':'антициклона'} дует <b>${cw?'по часовой стрелке':'против часовой стрелки'}</b>.</p>`}
+ $('info').innerHTML=`<div><h3>${esc(o.n)}</h3><div class="muted">${KIND[o.t]}</div></div><div>${seasonTxt(o)}</div><p style="margin:0">${esc(o.d)}</p>${rot}${A.block(o.av)}${A.BY[o.av]?`<p class="muted">В справочнике: ${esc(A.BY[o.av].n)}. <a href="aviation.html?sec=${A.BY[o.av].sec}">Все явления раздела →</a></p>`:''}`}
+function task(){const i=R.tasks.findIndex((_,k)=>!S.done[R.id+':'+k]);
+ const n=R.tasks.filter((_,k)=>S.done[R.id+':'+k]).length;
+ if(i<0){$('task').innerHTML=`<div class="done">Все задания региона выполнены: ${n} из ${R.tasks.length}.</div>${nextBtn()}`;bindNext();return}
+ const[q,ans]=R.tasks[i];
+ $('task').innerHTML=`<div class="task"><span class="muted">Задание ${i+1} из ${R.tasks.length}</span><span class="q">${esc(q)}</span><div class="row"><button class="btn" id="hint">Подсказка</button></div></div>`;
+ $('hint').onclick=()=>{const o=R.O.find(x=>ans.includes(x.id)&&(visible(x)))||R.O.find(x=>ans.includes(x.id));
+  if(!visible(o)){S.mon=o.s;save();render();toast('Переключили на '+(o.s==='1'?'январь':'июль'))}
+  const g=$('mapw').querySelector(`.o[data-id="${o.id}"]`);if(g){g.classList.remove('hl');void g.getBBox();g.classList.add('hl')}
+  const b=$('objs').querySelector(`[data-id="${o.id}"]`);if(b)b.scrollIntoView({block:'nearest',behavior:'smooth'})}}
+function nextBtn(){const nx=K.R.find(r=>r.tasks.some((_,k)=>!S.done[r.id+':'+k]));return nx?`<button class="btn main" id="nextR" data-r="${nx.id}">Дальше: ${esc(nx.n)}</button>`:'<p class="muted">Вы прошли все регионы! Загляните в сравнение континентов.</p>'}
+function bindNext(){const b=$('nextR');if(b)b.onclick=()=>{setReg(b.dataset.r);scrollTo({top:0,behavior:'smooth'})}}
+function feat(){const r=R;
+ $('feat').innerHTML=`<h3>Особенности: ${esc(r.n)}</h3><p style="margin:0">${esc(r.sum)}</p>
+ <div class="facts2"><div><b>Что управляет погодой</b>${esc(r.engine)}</div><div><b>Особые ветры</b>${esc(r.winds)}</div>
+ <div><b>Январь · ${esc(r.lab[1])}</b>${esc(r.jan)}</div><div><b>Июль · ${esc(r.lab[7])}</b>${esc(r.jul)}</div>
+ <div><b>Рекорд</b>${esc(r.rec)}</div><div><b>Главное для пилота</b>${esc(r.pilot)}</div></div>
+ <h3 style="font-size:18px">Чем отличается от других</h3><ul class="diff">${r.diff.map(d=>`<li>${esc(d)}</li>`).join('')}</ul>
+ <h3 style="font-size:18px">Опасности для полётов</h3>
+ <div class="hzb">${K.HZ.map((h,i)=>`<span>${esc(h)}</span><span class="m av${r.hz[i]}" role="img" aria-label="${A.LV[r.hz[i]]}"><i></i><i></i><i></i></span><small>${esc(r.hzn[i])}</small>`).join('')}</div>
+ <a class="btn main cmp" href="compare.html?a=${r.id}">Сравнить с другими континентами →</a>`}
+function pick(id){sel=id;
+ if(id){S.seen[R.id+':'+id]=1;
+  const i=R.tasks.findIndex((_,k)=>!S.done[R.id+':'+k]);
+  if(i>=0&&R.tasks[i][1].includes(id)){S.done[R.id+':'+i]=1;toast('Верно! '+R.O.find(o=>o.id===id).n);regs();task()}
+  save()}
+ mark();info();objs();
+ if(id&&matchMedia('(max-width:900px)').matches){const b=$('info').getBoundingClientRect();if(b.top>innerHeight*.8||b.bottom<0)$('info').scrollIntoView({block:'start',behavior:'smooth'})}}
+function setReg(id){S.reg=id;sel=null;save();try{history.replaceState(null,'','#'+id)}catch(e){}render()}
+function legend(){const L=[['<circle cx="17" cy="10" r="7" fill="#fff" stroke="#d62b1f" stroke-width="1.6"/><text x="17" y="14" font-size="10" text-anchor="middle" fill="#d62b1f" font-family="Russo One">Н</text>','Циклон'],['<circle cx="17" cy="10" r="7" fill="#fff" stroke="#1d4fc4" stroke-width="1.6"/><text x="17" y="14" font-size="10" text-anchor="middle" fill="#1d4fc4" font-family="Russo One">В</text>','Антициклон'],
+ ['<circle cx="17" cy="10" r="7" fill="#fff" stroke="#d62b1f" stroke-width="1.6"/><circle cx="17" cy="10" r="2.5" fill="#d62b1f"/><path d="M17 5a5 5 0 0 1 4 7M17 15a5 5 0 0 1-4-7" stroke="#d62b1f" stroke-width="1.6" fill="none"/>','Тропический циклон'],
+ ['<path d="M2 8h30" stroke="#1d4fc4" stroke-width="2"/><path d="M6 8l3 6 3-6zM20 8l3 6 3-6z" fill="#1d4fc4"/>','Холодный фронт'],['<path d="M2 10h15" stroke="#1d4fc4" stroke-width="2"/><path d="M17 10h15" stroke="#e0482b" stroke-width="2"/><path d="M6 10l3 5 3-5z" fill="#1d4fc4"/><path d="M20 10a3 3 0 0 1 6 0z" fill="#e0482b"/>','Стационарный фронт'],
+ ['<path d="M2 10h30" stroke="#ffb03b" stroke-width="2.4" stroke-dasharray="6 3"/>','Пояс тропических гроз'],['<path d="M3 10h22" stroke="#5ec8ff" stroke-width="3.5"/><path d="M32 10l-8-5v10z" fill="#5ec8ff"/>','Поток холода'],
+ ['<path d="M3 10h22" stroke="#3be0a0" stroke-width="3.5"/><path d="M32 10l-8-5v10z" fill="#3be0a0"/>','Поток влаги'],['<path d="M3 10h22" stroke="#f2c063" stroke-width="3.5"/><path d="M32 10l-8-5v10z" fill="#f2c063"/>','Сухой ветер'],
+ ['<path d="M3 10h22" stroke="#ff6fb0" stroke-width="2" stroke-dasharray="4 3"/><path d="M32 10l-7-4.5v9z" fill="#ff6fb0"/>','Путь циклонов'],['<path d="M3 10h28" stroke="#6b4421" stroke-width="6" stroke-linecap="round"/><path d="M3 10h28" stroke="#c9a36b" stroke-width="2" stroke-dasharray="1.5 3"/>','Горы'],
+ ['<ellipse cx="17" cy="10" rx="13" ry="7" fill="#ff4d2e" fill-opacity=".45" stroke="#ff4d2e" stroke-dasharray="3 2"/>','Грозы'],['<ellipse cx="17" cy="10" rx="13" ry="7" fill="#fff" fill-opacity=".5" stroke="#fff" stroke-dasharray="3 2"/>','Туман, мгла'],['<ellipse cx="17" cy="10" rx="13" ry="7" fill="#e3a43a" fill-opacity=".55" stroke="#e3a43a" stroke-dasharray="3 2"/>','Сухо, пыль']];
+ $('leg').innerHTML=L.map(([s,n])=>`<span><svg viewBox="0 0 34 20" aria-hidden="true">${s}</svg>${n}</span>`).join('')}
+function render(){R=K.BY[S.reg]||K.R[0];regs();seas();draw();objs();info();task();feat()}
+legend();render();
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(K.BY[h]&&h!==S.reg)setReg(h)});
+try{if('serviceWorker' in navigator&&window.top===window&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+}
+</script>
+</body>
+</html>
