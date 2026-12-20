@@ -78,7 +78,8 @@ input[type=range]:focus-visible{outline:3px solid var(--acc);outline-offset:2px;
 section.col{max-width:1320px;margin:auto;padding:6px max(4vw,16px,env(safe-area-inset-right)) 40px max(4vw,16px,env(safe-area-inset-left))}
 section.col h3{color:#fff;font:400 26px "Russo One",sans-serif;margin:10px 0 12px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:12px}
-.card{background:var(--panel);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.card{background:var(--panel);border-radius:14px;overflow:hidden;display:grid;grid-template-rows:subgrid;grid-row:span 2;row-gap:0}
+.card .sw{min-height:58px;height:auto!important}
 .card .sw{height:58px;display:flex;align-items:center;padding:0 14px;font:400 19px "Russo One",sans-serif;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.45)}
 .card .tx{padding:10px 14px 12px;font-size:14px;color:var(--soft)}
 .card{position:relative}
@@ -113,7 +114,7 @@ footer{color:rgba(255,255,255,.8);font-size:14px;text-align:center;padding:0 16p
 <main>
   <div class="scene">
     <div class="view"><canvas id="sky" aria-label="Сцена с погодой"></canvas></div>
-    <div class="plate"><h2 id="phName">…</h2><p id="phDesc"></p><div id="phAvia" style="margin-top:10px"></div></div>
+    <div class="plate"><h2 id="phName">…</h2><p id="phDesc"></p><div id="phAvia" style="margin-top:10px"></div><p class="taphint" style="color:#c9d6e2;margin-top:8px"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11V5a2 2 0 0 1 4 0v5"/><path d="M13 10a2 2 0 0 1 4 0v1a2 2 0 0 1 4 0v4a6 6 0 0 1-6 6h-2a6 6 0 0 1-5-2.7L5 15a2 2 0 0 1 3.4-2.1L9 14"/></svg>Нажмите на картинку, чтобы прочитать о явлении подробнее</p></div>
   </div>
 
   <div class="panel">
@@ -232,6 +233,8 @@ const $=i=>document.getElementById(i);
 const cv=$('sky'),cx=cv.getContext('2d');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let cur=null,since=0,W=0,H=0,toastT;
+document.getElementById('sky').addEventListener('click',()=>{if(!cur||!window.AVIA)return;AVIA.sheet({title:cur.n,sub:'«'+cur.z+'»',text:cur.d,html:S.found.includes(cur.id)?'':'<p class="muted">Подержите условия пару секунд, чтобы явление засчиталось.</p>',key:'l1:'+cur.id})});
+document.getElementById('sky').style.cursor='pointer';
 
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2600)}
 

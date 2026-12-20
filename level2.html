@@ -65,7 +65,8 @@ canvas#map{display:block;width:100%;aspect-ratio:3/2;touch-action:none;cursor:cr
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:12px}
 section.col{max-width:1400px;margin:auto;padding:6px max(4vw,16px,env(safe-area-inset-right)) 30px max(4vw,16px,env(safe-area-inset-left))}
 section.col h2{color:#fff;font:400 26px "Russo One",sans-serif;margin:10px 0 12px}
-.card{background:var(--panel);border-radius:14px;overflow:hidden;position:relative}
+.card{background:var(--panel);border-radius:14px;overflow:hidden;position:relative;display:grid;grid-template-rows:subgrid;grid-row:span 2;row-gap:0}
+.card:not(.locked) .hd{display:flex;align-items:center}
 .card .hd{padding:12px 14px;font:400 18px "Russo One",sans-serif;color:#fff;background:linear-gradient(160deg,#2b78cf,#1d4f8f)}
 .card .tx{padding:10px 14px 12px;font-size:14px;color:var(--soft)}
 .card.locked .hd{display:flex;gap:10px;align-items:center;font:700 16px/1.2 "Golos Text",sans-serif;background:radial-gradient(circle at 1px 1px,rgba(255,255,255,.13) 1px,transparent 1.5px) 0 0/14px 14px,linear-gradient(160deg,#3a4d63,#1f2b3a)}
@@ -303,11 +304,23 @@ const X=x=>x*K,Y=y=>y*K;
 const COL={cold:'#1f5fd6',warm:'#e0322b',occl:'#8a3fc0',stat:'#1f5fd6'};
 const NAME={cold:'холодный фронт',warm:'тёплый фронт',occl:'окклюзия',stat:'стационарный фронт'};
 
-function label(t,x,y,c,bg,sz){g.font=`600 ${sz||13}px "Golos Text",sans-serif`;const w=g.measureText(t).width;x=Math.max(w/2+6,Math.min(W-w/2-6,x));g.fillStyle=bg||'rgba(255,255,255,.85)';
- g.beginPath();g.roundRect(x-w/2-5,y-10,w+10,20,6);g.fill();g.fillStyle=c||'#0e1c2b';g.textAlign='center';g.textBaseline='middle';g.fillText(t,x,y+1)}
+// Подписи: сначала собираем, потом раскладываем без наложений (друг на друга, на линии фронтов и значки)
+let LQ=[],OBS=[],PTS=[],HOTS=[];
+function label(t,x,y,c,bg,sz,o={}){LQ.push({t,c,bg,sz:sz||13,pr:o.pr??3,key:o.key,own:o.own,cand:o.cand||[[x,y]]})}
+function lrect(q,x,y){g.font=`600 ${q.sz}px "Golos Text",sans-serif`;const w=g.measureText(q.t).width+10,h=q.sz+7;x=Math.max(w/2+1,Math.min(W-w/2-1,x));y=Math.max(h/2+1,Math.min(H-h/2-1,y));return{x:x-w/2,y:y-h/2,w,h,cx:x,cy:y}}
+const ovl=(a,b,m=2)=>a.x<b.x+b.w+m&&b.x<a.x+a.w+m&&a.y<b.y+b.h+m&&b.y<a.y+a.h+m;
+function placeLabels(){const done=[];LQ.sort((a,b)=>b.pr-a.pr);
+ for(const q of LQ){let best=null;
+  for(const pass of q.pr>=7||q.own?[0,1]:[0]){for(const[x,y]of q.cand){const r=lrect(q,x,y);if(done.some(d=>ovl(d,r))||OBS.some(d=>ovl(d,r,1))||PTS.some(([px,py,ow])=>(!pass||q.own&&ow===q.own)&&px>r.x-3&&px<r.x+r.w+3&&py>r.y-3&&py<r.y+r.h+3))continue;best=r;break}if(best)break}
+  if(!best)continue;done.push(best);
+  g.fillStyle=q.bg||'rgba(255,255,255,.85)';g.beginPath();g.roundRect(best.x,best.y,best.w,best.h,6);g.fill();g.fillStyle=q.c||'#0e1c2b';g.font=`600 ${q.sz}px "Golos Text",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(q.t,best.cx,best.cy+1);
+  if(q.key)HOTS.push({x:best.x,y:best.y,w:best.w,h:best.h,id:q.key})}
+ LQ=[]}
+// кандидаты вокруг точки: сверху, снизу, справа, слева, по диагоналям
+const around=(x,y,d)=>[[x,y-d],[x,y+d],[x+d*2.2,y],[x-d*2.2,y],[x+d*1.6,y-d],[x-d*1.6,y-d],[x+d*1.6,y+d],[x-d*1.6,y+d],[x,y-d*2],[x,y+d*2]];
 
 function draw(){
- if(!A)return;const L=S.lay;
+ if(!A)return;const L=S.lay;LQ=[];OBS=[];PTS=[];HOTS=[];
  const sg=g.createLinearGradient(0,0,0,H);sg.addColorStop(0,'#2a6098');sg.addColorStop(1,'#3a7fc0');g.fillStyle=sg;g.fillRect(0,0,W,H);
  const lp=landPath(K,K);g.fillStyle='#cdd49e';g.fill(lp,'evenodd');
  if(L.temp){const im=offT.getContext('2d').createImageData(NX,NY);for(let k=0;k<N;k++){const c=tcol(T[k]);im.data.set([c[0],c[1],c[2],105],k*4)}offT.getContext('2d').putImageData(im,0,0);
@@ -324,43 +337,44 @@ function draw(){
     for(const[p0,p1,ci,cj,ox,oy]of cr)if((v[p0]>lv)!==(v[p1]>lv)){const f=(lv-v[p0])/(v[p1]-v[p0]);pts.push([X((ci+ox*f)*dx),Y((cj+oy*f)*dy)])}
     for(let q=0;q+1<pts.length;q+=2){g.moveTo(pts[q][0],pts[q][1]);g.lineTo(pts[q+1][0],pts[q+1][1]);if(!first&&i>3&&j>3&&i<NX-4&&j<NY-4)first=pts[q]}}
    g.stroke();if(first&&!lab.some(l=>Math.hypot(l[0]-first[0],l[1]-first[1])<(W<600?140:90))){lab.push([...first,lv])}}
-  for(const[x,y,lv]of lab)label(String(lv),x,y,'#203048','rgba(255,255,255,.75)',12)}
+  for(const[x,y,lv]of lab)label(String(lv),x,y,'#203048','rgba(255,255,255,.75)',12,{pr:1,cand:[[x,y],[x+14,y+12],[x-14,y-12]]})}
  // ложбины / гребни
  g.setLineDash([9,6]);g.lineWidth=3;
  for(const[arr,c,t]of[[A.troughs,'#7a3f12','ложбина'],[A.ridges,'#0f6a5a','гребень']])for(const p of arr){g.strokeStyle=c;g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(X(x),Y(y)):g.moveTo(X(x),Y(y)));g.stroke();
-  const e=p[Math.min(p.length-1,Math.round(p.length*.7))];g.setLineDash([]);label(t,X(e[0]),Y(e[1])-14,c);g.setLineDash([9,6])}
+  for(const[x,y]of p)PTS.push([X(x),Y(y)]);const cs=[];for(const f of[.7,.5,.85,.3]){const e=p[Math.min(p.length-1,Math.round((p.length-1)*f))];cs.push(...around(X(e[0]),Y(e[1]),16))}g.setLineDash([]);label(t,0,0,c,null,13,{pr:4,key:t==='ложбина'?'trough':'ridge',cand:cs});g.setLineDash([9,6])}
  g.setLineDash([]);
  // фронты
  g.lineCap='round';const sym=[],named={};let alt=0;
- for(const s of A.segs){const[[x1,y1],[x2,y2]]=s.p;g.strokeStyle=s.ty==='stat'?((alt++>>1)%2?'#e0322b':'#1f5fd6'):COL[s.ty];g.lineWidth=3.2;g.beginPath();g.moveTo(X(x1),Y(y1));g.lineTo(X(x2),Y(y2));g.stroke()}
+ const fc={};for(const s of A.segs){const[[x1,y1],[x2,y2]]=s.p;for(let f=0;f<=1;f+=.25)PTS.push([X(x1+(x2-x1)*f),Y(y1+(y2-y1)*f),s.ty]);g.strokeStyle=s.ty==='stat'?((alt++>>1)%2?'#e0322b':'#1f5fd6'):COL[s.ty];g.lineWidth=3.2;g.beginPath();g.moveTo(X(x1),Y(y1));g.lineTo(X(x2),Y(y2));g.stroke()}
  for(const s of A.segs){const[[x1,y1],[x2,y2]]=s.p,mx=X((x1+x2)/2),my=Y((y1+y2)/2);if(sym.some(q=>Math.hypot(q[0]-mx,q[1]-my)<24))continue;sym.push([mx,my]);
   let tx=x2-x1,ty=y2-y1;const tl=Math.hypot(tx,ty)||1;tx/=tl;ty/=tl;let ox=s.nx,oy=s.ny,kind='tri',col=COL[s.ty];
   if(s.ty==='warm'){ox=-ox;oy=-oy;kind='semi'}else if(s.ty==='occl'){ox*=s.s;oy*=s.s;kind=sym.length%2?'tri':'semi'}else if(s.ty==='stat'){if(sym.length%2){kind='semi';ox=-ox;oy=-oy;col='#e0322b'}}
   g.fillStyle=col;g.beginPath();
   if(kind==='tri'){g.moveTo(mx-tx*6,my-ty*6);g.lineTo(mx+tx*6,my+ty*6);g.lineTo(mx+ox*8,my+oy*8)}
   else{const a=Math.atan2(ty,tx),cw=(tx*oy-ty*ox)>0;g.arc(mx,my,5.5,a,a+Math.PI,!cw)}
-  g.fill();if(W>=600&&!named[s.ty]&&mx>60&&mx<W-60&&my>20&&my<H-20){named[s.ty]=1;label(NAME[s.ty],mx+ox*24,my+oy*24,col)}}
+  g.fill();(fc[s.ty]=fc[s.ty]||{col,c:[]}).c.push([mx+ox*26,my+oy*26],[mx-ox*26,my-oy*26],[mx+ox*44,my+oy*44],[mx-ox*44,my-oy*44])}
+ if(W>=600)for(const ty in fc)label(NAME[ty],0,0,fc[ty].col,null,13,{pr:5,key:ty,own:ty,cand:fc[ty].c.filter(([x,y])=>x>20&&x<W-20&&y>14&&y<H-14)})
  // ветер
  if(L.wind){const st=W<600?9:6;for(let j=3;j<NY;j+=st)for(let i=3;i<NX;i+=st){const k=j*NX+i,u=U[k],v=V[k],sp=Math.hypot(u,v);if(sp<1.5)continue;
   const len=Math.min(26,6+sp*1.1),ux=u/sp,uy=v/sp,x=X(i*dx),y=Y(j*dy);g.strokeStyle=g.fillStyle=sp>=20?'#c4141e':sp>=12?'#1c2a3c':'rgba(28,42,60,.65)';g.lineWidth=sp>=20?2.4:1.6;
   g.beginPath();g.moveTo(x-ux*len/2,y-uy*len/2);g.lineTo(x+ux*len/2,y+uy*len/2);g.stroke();
   g.beginPath();g.moveTo(x+ux*len/2,y+uy*len/2);g.lineTo(x+ux*len/2-ux*6-uy*4,y+uy*len/2-uy*6+ux*4);g.lineTo(x+ux*len/2-ux*6+uy*4,y+uy*len/2-uy*6-ux*4);g.fill()}
-  if(A.storm>=20){const k=A.stormAt;label('шторм '+A.storm+' м/с',X((k%NX)*dx),Y(((k/NX)|0)*dy)+18,'#fff','#c4141e')}}
+  if(A.storm>=20){const k=A.stormAt;const sx=X((k%NX)*dx),sy=Y(((k/NX)|0)*dy);label('шторм '+A.storm+' м/с',0,0,'#fff','#c4141e',13,{pr:6,key:'storm',cand:around(sx,sy,18)})}}
  // седловины
- for(const s of A.saddles){const x=X(s.x),y=Y(s.y);g.strokeStyle='#5b2a86';g.lineWidth=2.5;g.beginPath();g.moveTo(x-8,y-8);g.lineTo(x+8,y+8);g.moveTo(x+8,y-8);g.lineTo(x-8,y+8);g.stroke();label('седловина',x,y+20,'#5b2a86')}
+ for(const s of A.saddles){const x=X(s.x),y=Y(s.y);g.strokeStyle='#5b2a86';g.lineWidth=2.5;g.beginPath();g.moveTo(x-8,y-8);g.lineTo(x+8,y+8);g.moveTo(x+8,y-8);g.lineTo(x-8,y+8);g.stroke();PTS.push([x,y]);label('седловина',0,0,'#5b2a86',null,13,{pr:4,key:'saddle',cand:around(x,y,20)})}
  // города
  if(L.city)for(const c of CITIES){const x=X(c.x),y=Y(c.y),w=A.cityT[c.n];g.fillStyle='#0e1c2b';g.beginPath();g.arc(x,y,4,0,7);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(x,y,1.8,0,7);g.fill();
-  label(c.n+' '+(w.t>0?'+':'')+w.t+'°',x,y-15,'#0e1c2b','rgba(255,255,255,.92)',12);if(W>=600)label(w.name,x,y+15,'#0e1c2b','rgba(255,255,255,.7)',12)}
+  OBS.push({x:x-6,y:y-6,w:12,h:12});label(c.n+' '+(w.t>0?'+':'')+w.t+'°',0,0,'#0e1c2b','rgba(255,255,255,.92)',12,{pr:7,cand:[[x,y-18],[x+12,y-18],[x-12,y-18],[x,y+18],[x+44,y-14],[x-44,y-14],[x+44,y+14],[x-44,y+14]]});if(W>=600)label(w.name,0,0,'#0e1c2b','rgba(255,255,255,.7)',12,{pr:2,cand:[[x,y+18],[x+12,y+18],[x-12,y+18],[x+48,y+14],[x-48,y+14],[x,y+36]]})}
  // воздушные массы
  for(const o of S.items){if(o.k!=='C'&&o.k!=='W')continue;const x=X(o.x),y=Y(o.y),t=(o.k==='C'?'холодная ':'тёплая ')+(o.T>0?'+':'')+Math.round(o.T)+'°',c=o.k==='C'?'#1f4fb0':'#c23a1a';
-  g.font='700 13px "Golos Text",sans-serif';const w=g.measureText(t).width+16;g.fillStyle=c;g.beginPath();g.roundRect(x-w/2,y-13,w,26,13);g.fill();
+  g.font='700 13px "Golos Text",sans-serif';const w=g.measureText(t).width+16;OBS.push({x:x-w/2,y:y-13,w,h:26});g.fillStyle=c;g.beginPath();g.roundRect(x-w/2,y-13,w,26,13);g.fill();
   if(o.id===sel){g.strokeStyle='#ffde3a';g.lineWidth=3;g.stroke()}g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(t,x,y+1)}
  // центры
  for(const o of S.items){if(o.k!=='L'&&o.k!=='H')continue;const x=X(o.x),y=Y(o.y),c=o.k==='L'?'#d62b1f':'#1d4fc4',p=Math.round(pAt(o.x,o.y));
   if(o.id===sel){g.fillStyle='rgba(255,222,58,.55)';g.beginPath();g.arc(x,y,24,0,7);g.fill()}
   g.font='400 32px "Russo One",sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=5;g.strokeStyle='rgba(255,255,255,.9)';g.strokeText(o.k==='L'?'Н':'В',x,y);g.fillStyle=c;g.fillText(o.k==='L'?'Н':'В',x,y);
-  label(String(p),x,y+26,c,'rgba(255,255,255,.88)',12)}
-}
+  OBS.push({x:x-14,y:y-18,w:28,h:36});label(String(p),0,0,c,'rgba(255,255,255,.88)',12,{pr:8,cand:[[x,y+31],[x+36,y],[x-36,y],[x,y-31],[x+30,y+28],[x-30,y+28]]})}
+ placeLabels()}
 
 // ---------- интерфейс ----------
 function resize(){const d=devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;K=W/WX;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);draw()}
@@ -386,12 +400,13 @@ function grid(){$('grid').innerHTML=F.map((f,i)=>S.found.includes(f.id)?`<div cl
 
 const KN={L:'Циклон',H:'Антициклон',C:'Холодная воздушная масса',W:'Тёплая воздушная масса'};
 function insp(){const b=$('insp'),o=S.items.find(q=>q.id===sel);
- if(!o){b.innerHTML=`<h3>Как играть</h3><p class="muted">Выберите инструмент под картой и нажмите на карту, чтобы поставить циклон, антициклон или воздушную массу. Перетаскивайте их пальцем или мышью. Нажмите на значок, чтобы настроить его здесь. На телефоне карту удобнее смотреть, повернув его горизонтально.</p>`;return}
+ if(!o){b.innerHTML=`<h3>Как играть</h3><p class="muted">Выберите инструмент под картой и нажмите на карту, чтобы поставить циклон, антициклон или воздушную массу. Перетаскивайте их пальцем или мышью. Нажмите на значок, чтобы настроить его здесь. С инструментом «Двигать» нажмите на фронт, ложбину или подпись на карте, чтобы прочитать, что это за явление. На телефоне карту удобнее смотреть, повернув его горизонтально.</p>`;return}
  const sl=(id,n,min,max,st,v,f)=>`<div class="sl"><label for="${id}">${n}</label><span></span><b id="${id}v">${f(v)}</b><input type="range" id="${id}" min="${min}" max="${max}" step="${st}" value="${v}"></div>`;
  let h=`<h3>${KN[o.k]}</h3>`;
  if(o.k==='L'||o.k==='H'){h+=sl('iA',o.k==='L'?'Глубина':'Сила',4,40,1,o.A,v=>(o.k==='L'?'−':'+')+v+' гПа')+sl('iS','Размер',.08,.34,.01,o.s,v=>Math.round(v*8000/100)*100+' км');
   if(o.k==='L')h+=sl('iG','Возраст',0,4,.1,o.age,v=>(+v).toFixed(1)+' сут · '+(v<1?'молодой':v<1.6?'зрелый':'старый'))}
  else h+=sl('iT','Температура',-30,35,1,o.T,v=>(v>0?'+':'')+v+' °C')+sl('iR','Размер',.12,.5,.01,o.r,v=>Math.round(v*4000/100)*100+' км');
+ {const f=F.find(q=>q.id===(o.k==='L'?'cyclone':o.k==='H'?'anticyclone':''));h+=f?`<p class="muted">${f.d}</p>`+AVIA.block('l2:'+f.id,true):`<p class="muted">${o.k==='C'?'Холодный воздух пришёл с севера или с суши зимой. Где он встречается с тёплым, рождаются фронты.':'Тёплый воздух пришёл с юга или с моря. Где он встречается с холодным, рождаются фронты.'}</p>`}
  h+=`<div class="row"><button class="btn" id="iDel">Убрать</button><button class="btn" id="iOff">Снять выбор</button></div>`;b.innerHTML=h}
 $('insp').addEventListener('input',e=>{const o=S.items.find(q=>q.id===sel);if(!o)return;const v=+e.target.value,m={iA:'A',iS:'s',iG:'age',iT:'T',iR:'r'}[e.target.id];if(!m)return;o[m]=v;S.dirty=true;
  const f={iA:v=>(o.k==='L'?'−':'+')+v+' гПа',iS:v=>Math.round(v*8000/100)*100+' км',iG:v=>v.toFixed(1)+' сут · '+(v<1?'молодой':v<1.6?'зрелый':'старый'),iT:v=>(v>0?'+':'')+v+' °C',iR:v=>Math.round(v*4000/100)*100+' км'}[e.target.id];$(e.target.id+'v').textContent=f(v);req()});
@@ -410,11 +425,17 @@ const hit=(x,y)=>{let b=null,bd=1e9;for(const o of S.items){const d=Math.hypot(X
 cv.addEventListener('pointerdown',e=>{const[x,y]=pos(e),o=hit(x,y);
  if(tool==='del'){if(o){S.items=S.items.filter(q=>q!==o);if(sel===o.id)sel=null;S.dirty=true;insp();req()}return}
  if(o){sel=o.id;drag={o,dx:o.x-x,dy:o.y-y};cv.setPointerCapture(e.pointerId);insp();req();return}
- if(tool==='move'){sel=null;insp();req();return}
+ if(tool==='move'){sel=null;insp();req();const r=cv.getBoundingClientRect();describe(e.clientX-r.left,e.clientY-r.top);return}
  const n={id:uid++,k:tool,x,y};if(tool==='L')Object.assign(n,{A:20,s:.17,age:1});if(tool==='H')Object.assign(n,{A:18,s:.22});if(tool==='C')Object.assign(n,{T:-12,r:.3});if(tool==='W')Object.assign(n,{T:22,r:.3});
  S.items.push(n);sel=n.id;S.dirty=true;drag={o:n,dx:0,dy:0};cv.setPointerCapture(e.pointerId);insp();req()});
 cv.addEventListener('pointermove',e=>{if(!drag)return;const[x,y]=pos(e);drag.o.x=Math.max(-.1,Math.min(WX+.1,x+drag.dx));drag.o.y=Math.max(-.05,Math.min(1.05,y+drag.dy));S.dirty=true;req()});
 const up=()=>{drag=null};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+
+function describe(px,py){let id=null;const h=AVIA.hit(HOTS,px,py);if(h)id=h.id;
+ if(!id){let bd=16;for(const s of A.segs){const[[x1,y1],[x2,y2]]=s.p,ax=X(x1),ay=Y(y1),bx=X(x2),by=Y(y2),vx=bx-ax,vy=by-ay,f=Math.max(0,Math.min(1,((px-ax)*vx+(py-ay)*vy)/(vx*vx+vy*vy||1))),d=Math.hypot(ax+vx*f-px,ay+vy*f-py);if(d<bd){bd=d;id=s.ty}}}
+ if(!id){for(const[arr,k]of[[A.troughs,'trough'],[A.ridges,'ridge']])for(const p of arr)for(const[x,y]of p)if(Math.hypot(X(x)-px,Y(y)-py)<14)id=k}
+ if(!id)return;const f=F.find(q=>q.id===id);if(!f)return;
+ AVIA.sheet({title:f.n,sub:S.found.includes(id)?'Открыто':'Ещё не открыто: найдите на карте, чтобы засчитать',text:f.d,key:'l2:'+id})}
 
 // ---------- время ----------
 function step(dt){

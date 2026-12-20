@@ -53,6 +53,7 @@
         <canvas id="cv" role="img" aria-label="Карта маршрута"></canvas>
         <div class="res">
           <div class="facts" id="facts"></div>
+          <p class="taphint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11V5a2 2 0 0 1 4 0v5"/><path d="M13 10a2 2 0 0 1 4 0v1a2 2 0 0 1 4 0v4a6 6 0 0 1-6 6h-2a6 6 0 0 1-5-2.7L5 15a2 2 0 0 1 3.4-2.1L9 14"/></svg>Нажмите на грозу, зону обледенения или туман на карте, чтобы прочитать о них</p>
           <div><div class="fuel"><i id="fuelBar"></i></div><p class="muted" id="fuelTx" style="margin-top:4px"></p></div>
           <div class="row"><button class="btn main" id="go">Выпустить рейс</button><button class="btn" id="reset">Сбросить маршрут</button></div>
         </div>
@@ -123,7 +124,7 @@ function evaluate(){const ev=[],seen=new Set(),add=(k,d,type,tx,av)=>{if(seen.ha
    else if(dd<h.r+37)add('cbw'+i,s.d,'w',`Прошли в ${Math.round(dd-h.r)} км от грозы, а нужно не ближе 37 км: болтанка и риск града.`,'groza:hail')}
   else if(h.t==='ice'&&inE(h,s.p)&&fl>=h.lo&&fl<=h.hi)add('ice'+i,s.d,h.sev>=3?'f':'w','На '+FLs(fl)+' сильное обледенение: лёд нарастает быстрее, чем справляется система. Пришлось аварийно снижаться.','osadki:fzra');
   else if(h.t==='mtw'&&inE(h,s.p)&&fl<h.hi)add('mtw'+i,s.d,h.sev>=3?'f':'w','Над хребтом ниже '+FLs(h.hi)+' горные волны и ротор: самолёт бросило на сотни метров вниз.','gory:rotor');
-  else if(h.t==='cat'&&inE(h,s.p)&&fl>=h.lo&&fl<=h.hi)add('cat'+i,s.d,'w','Турбулентность ясного неба на '+FLs(fl)+': несколько пассажиров без ремней ушиблись.','gory:vert')});
+  else if(h.t==='cat'&&inE(h,s.p)&&fl>=h.lo&&fl<=h.hi)add('cat'+i,s.d,'w','Турбулентность ясного неба (ТЯН) на '+FLs(fl)+': несколько пассажиров без ремней ушиблись.','gory:vert')});
  ev.sort((a,b)=>a.d-b.d);return ev}
 function closedTo(){return m.to[4].includes(' FG')}
 function update(){const f=fuelNeed(),need=f.eff+f.res,ok=need<=m.fuel,direct=dkm(pt(m.from),pt(m.to));
@@ -161,7 +162,7 @@ function draw(){if(!W)return;g.fillStyle='#4f8fc9';g.fillRect(0,0,W,H);
    const act=h.t==='fog'||(h.t==='ice'&&fl>=h.lo&&fl<=h.hi)||(h.t==='mtw'&&fl<h.hi)||(h.t==='cat'&&fl>=h.lo&&fl<=h.hi);
    g.fillStyle=c;g.globalAlpha=act?1:.35;g.beginPath();g.ellipse(x,y,h.rx*W,h.ry*W,0,0,7);g.fill();
    if(h.t==='ice'||h.t==='cat'){g.strokeStyle=h.t==='ice'?'#1f6fd1':'#d11f3a';g.lineWidth=1;g.setLineDash([5,4]);g.stroke();g.setLineDash([])}
-   g.globalAlpha=1;g.fillStyle=h.t==='fog'?'#3a4a5a':'#0e1c2b';const lb={ice:`обледенение ${FLs(h.lo)}–${FLs(h.hi)}`,mtw:`горные волны ниже ${FLs(h.hi)}`,cat:`болтанка ясного неба ${FLs(h.lo)}–${FLs(h.hi)}`,fog:'туман'}[h.t];
+   g.globalAlpha=1;g.fillStyle=h.t==='fog'?'#3a4a5a':'#0e1c2b';const lb={ice:`обледенение ${FLs(h.lo)}–${FLs(h.hi)}`,mtw:`горные волны ниже ${FLs(h.hi)}`,cat:`ТЯН ${FLs(h.lo)}–${FLs(h.hi)}`,fog:'туман'}[h.t];
    g.fillText(lb+(act||h.t==='fog'?'':' (не на эшелоне)'),x-g.measureText(lb).width/2,h.t==='cat'?y-h.ry*W+16:y+(h.t==='mtw'?h.ry*W+14:0))}}
  // аэропорты
  const ap=(a,c,big)=>{const[x,y]=P(pt(a));g.fillStyle=c;g.beginPath();g.arc(x,y,big?8:6,0,7);g.fill();g.strokeStyle='#fff';g.lineWidth=2;g.stroke();g.fillStyle='#0e1c2b';g.font=(big?'700 13px':'600 12px')+' "Golos Text",sans-serif';const t=a[1];let tx=x+10;if(tx+g.measureText(t).width>W-4)tx=x-10-g.measureText(t).width;g.fillText(t,tx,y-8)};
@@ -176,7 +177,16 @@ function resize(){const d=devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight
 new ResizeObserver(resize).observe(cv);
 // перетаскивание
 let drag=-1;const loc=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/W,(e.clientY-r.top)/W]};
-cv.addEventListener('pointerdown',e=>{if(flying)return;const p=loc(e);let best=-1,bd=1e9;wp.forEach((w,i)=>{const d=Math.hypot(w[0]-p[0],w[1]-p[1])*W;if(d<bd){bd=d;best=i}});if(bd<34){drag=best;cv.setPointerCapture(e.pointerId);e.preventDefault()}});
+cv.addEventListener('pointerdown',e=>{if(flying)return;const p=loc(e);let best=-1,bd=1e9;wp.forEach((w,i)=>{const d=Math.hypot(w[0]-p[0],w[1]-p[1])*W;if(d<bd){bd=d;best=i}});if(bd<34){drag=best;cv.setPointerCapture(e.pointerId);e.preventDefault();return}hzInfo(p)});
+// Нажатие на явление на карте: описание и справка для пилота
+const HZI={cb:['Гроза','Кучево-дождевое облако с грозой. Красный пунктир — зона 37 км (20 морских миль), ближе которой нельзя подходить к грозе: там болтанка, град и молнии бывают даже вне облака.','oblaka:cb'],
+ ice:['Зона обледенения','Слой облаков с переохлаждёнными каплями: они намерзают на крыло и оперение. Опасна только на эшелонах внутри слоя, указанного на подписи.','osadki:fzra'],
+ mtw:['Горные волны','Сильный ветер поперёк хребта раскачивает воздух: мощные нисходящие потоки и роторы ниже указанной высоты.','gory:rotor'],
+ cat:['Турбулентность ясного неба (ТЯН)','Болтанка рядом со струйным течением при безоблачном небе: её не видно ни глазом, ни радаром. Опасна только на эшелонах внутри указанного слоя.','gory:vert'],
+ fog:['Туман','Видимость меньше 1 км: аэродром под туманом может закрыться для посадки. Выбирайте запасной аэродром без тумана.','tuman:adv']};
+function hzInfo(p){if(!window.AVIA)return;let hit=null;for(const h of m.hz){if(h.t==='cb'){const[x,y]=P([h.x,h.y]),[px,py]=[p[0]*W,p[1]*W];if(Math.hypot(px-x,py-y)<=(h.r+37)/m.km*W)hit=h}
+  else{const[x,y]=P([h.x,h.y]),px=p[0]*W,py=p[1]*W,dx=(px-x)/(h.rx*W),dy=(py-y)/(h.ry*W);if(dx*dx+dy*dy<=1)hit=h}}
+ if(!hit)return;const[t,d,k]=HZI[hit.t];AVIA.sheet({title:t,sub:hit.lo!=null?'Слой '+FLs(hit.lo)+'–'+FLs(hit.hi):hit.hi!=null?'Ниже '+FLs(hit.hi):'',text:d,key:k})}
 cv.addEventListener('pointermove',e=>{if(drag<0)return;const p=loc(e);wp[drag]=[cl(p[0],.01,.99),cl(p[1],.01,H/W-.01)];update()});
 const up=()=>{drag=-1};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 // полёт

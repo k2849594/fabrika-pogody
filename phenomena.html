@@ -69,7 +69,15 @@ section.col{max-width:1400px;margin:auto;padding:6px max(4vw,16px,env(safe-area-
 section.col h2{color:#fff;font:400 26px "Russo One",sans-serif;margin:10px 0 4px}
 section.col .hint{color:rgba(255,255,255,.85);margin:0 0 12px;font-size:15px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:12px}
-.card{background:var(--panel);border-radius:14px;overflow:hidden;position:relative;display:flex;flex-direction:column}
+.card{background:var(--panel);border-radius:14px;overflow:hidden;position:relative;display:grid;grid-template-rows:subgrid;grid-row:span 3;row-gap:0}
+.ggrp{grid-column:1/-1;color:#fff;font:400 20px/1.2 "Russo One",sans-serif;margin:14px 0 0}
+.ggrp:first-child{margin-top:0}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.gi{border:2px solid transparent;background:var(--chip);border-radius:12px;padding:4px 4px 6px;display:grid;grid-template-rows:auto 2.5em;gap:4px;cursor:pointer;color:var(--ink);font:600 12.5px/1.2 "Golos Text",sans-serif;text-align:center}
+.gi img{width:100%;aspect-ratio:120/84;border-radius:8px;display:block;object-fit:cover}
+.gi span{display:flex;align-items:center;justify-content:center;hyphens:manual}
+.gi[aria-pressed=true]{border-color:var(--acc);background:var(--panel)}
+.gi:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .card .hd{padding:12px 14px;font:400 18px/1.2 "Russo One",sans-serif;color:#fff;background:linear-gradient(160deg,#2b78cf,#1d4f8f)}
 .card .hd small{display:block;font:600 13px "Golos Text",sans-serif;opacity:.85;margin-top:2px}
 .card.locked .hd{background:linear-gradient(160deg,#4b5d72,#2a3747)}
@@ -106,6 +114,7 @@ footer{color:rgba(255,255,255,.85);font-size:14px;text-align:center;padding:0 16
         <div><h2 class="nm" id="rName">—</h2><div class="lat" id="rLat"></div></div>
         <p id="rText"></p>
         <div class="facts" id="rFacts"></div>
+        <p class="taphint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11V5a2 2 0 0 1 4 0v5"/><path d="M13 10a2 2 0 0 1 4 0v1a2 2 0 0 1 4 0v4a6 6 0 0 1-6 6h-2a6 6 0 0 1-5-2.7L5 15a2 2 0 0 1 3.4-2.1L9 14"/></svg>Нажмите на явление на картинке, чтобы прочитать о нём</p>
         <div id="rAvia"></div>
       </div>
     </div>
@@ -138,6 +147,9 @@ const rhOf=(T,Td)=>100*Math.exp(17.62*Td/(243.12+Td)-17.62*T/(243.12+T));
 const f0=v=>Math.round(v).toLocaleString('ru-RU');
 const sg=v=>(v>0?'+':v<0?'−':'')+Math.abs(Math.round(v));
 let toastT;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2800)}
+let HOT=[];const hot=(id,o)=>HOT.push(Object.assign({id},o));
+// подпись на плашке по центру (x,y)
+const tag=(t,x,y,bg='rgba(14,28,43,.55)',c='#fff')=>{const g=cv.getContext('2d');g.font='600 12px "Golos Text",sans-serif';const w=g.measureText(t).width;g.fillStyle=bg;g.beginPath();g.roundRect(x-w/2-6,y-10,w+12,20,8);g.fill();g.fillStyle=c;g.textAlign='center';g.textBaseline='middle';g.fillText(t,x,y+1);g.textAlign='left';g.textBaseline='alphabetic'};
 const rnd=s=>{const x=Math.sin(s*127.1+311.7)*43758.5453;return x-Math.floor(x)};
 
 // ================= ГОРЫ =================
@@ -171,7 +183,7 @@ const MT={id:'gory',tab:'Горы и турбулентность',title:'Вет
   {id:'cap',n:'Облако-шапка и фёновая стена',lat:'Pileus, cap cloud',p:{U:14,ang:90,h:2500,gam:.6,sh:1.2,RH:90},
    c:'Облако «надето» на вершину и стекает по подветренному склону, но тут же испаряется. Со стороны долины выглядит как белая стена или водопад облаков.',
    u:'Влажный воздух поднимается по склону выше уровня конденсации (≈ 125 м на каждый градус разницы температуры и точки росы).'},
-  {id:'vert',n:'Турбулентность ясного неба',lat:'Опрокидывание горных волн',p:{U:30,ang:90,h:1500,gam:.65,sh:1,RH:30},
+  {id:'vert',n:'Турбулентность ясного неба (ТЯН)',lat:'Опрокидывание горных волн',p:{U:30,ang:90,h:1500,gam:.65,sh:1,RH:30},
    c:'Горные волны уходят вверх до тропопаузы и там «опрокидываются», как морской прибой. Облаков может не быть вовсе, поэтому болтанку на высоте 8–12 км не видно глазом и радаром.',
    u:'Сильный ветер над высокими горами, ветер с высотой почти не меняется, волны распространяются вертикально.'}],
  calc(v){const Uh=v.U*Math.sin(v.ang*Math.PI/180),N=Math.sqrt(Math.max(1e-6,9.81/280*(9.8-v.gam*10)/1000)),Fr=Uh/(N*v.h);
@@ -213,6 +225,7 @@ const MT={id:'gory',tab:'Горы и турбулентность',title:'Вет
      else z-=m.A*.6*Math.cos(k*dx+m.N/m.Uh*z0)*Math.exp(-dx/.25)*r}}
    return z};
   const lines=[250,650,1100,1600,2200,2900,3700,4600,5600,6700,7900,9000];
+  if(m.mode==='lee'||m.mode==='rotor')hot('lee',{x:X(xm+a),y:0,w:W-X(xm+a),h:H});
   g.lineWidth=1.3;
   for(const z0 of lines){g.strokeStyle='rgba(255,255,255,.55)';g.beginPath();let on=false;
    for(let i=0;i<=200;i++){const x=i/200;let z=ys(x,z0);const blk=z0<hd&&hill(x)>z0-80;
@@ -225,25 +238,26 @@ const MT={id:'gory',tab:'Горы и турбулентность',title:'Вет
    if(z0<hd&&x>xm-a*1.2&&x<xm+a*1.2)continue;const z=ys(x,z0);if(z<hill(x)+30)continue;g.beginPath();g.arc(X(x),Y(z),2,0,7);g.fill()}
   // облако-шапка
   const cloud=(x,y,r,c)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill()};
-  if(m.lcl<v.h&&m.Uh>=4){for(let i=0;i<46;i++){const x=xm-a*3.2+i/46*a*4.1,top=hill(x);if(top<m.lcl)continue;const zb=Math.max(m.lcl,top-500),zz=zb+rnd(i)*Math.min(900,top-m.lcl+300);
+  if(m.lcl<v.h&&m.Uh>=4){hot('cap',{cx:X(xm),cy:(Y(v.h+400)+Y(Math.max(m.lcl,v.h*.55)))/2,rx:W*a*2.4,ry:Math.max(24,(Y(Math.max(m.lcl,v.h*.55))-Y(v.h+400))/2)});for(let i=0;i<46;i++){const x=xm-a*3.2+i/46*a*4.1,top=hill(x);if(top<m.lcl)continue;const zb=Math.max(m.lcl,top-500),zz=zb+rnd(i)*Math.min(900,top-m.lcl+300);
      cloud(X(x),Y(Math.min(zz,top+500)),W*.018+rnd(i+9)*W*.012,'rgba(245,248,252,.9)')}
    if(v.RH>=85){g.strokeStyle='rgba(40,80,140,.6)';g.lineWidth=1.5;for(let i=0;i<26;i++){const x=xm-a*3+rnd(i*3)*a*2.4,yy=Y(m.lcl)+((t*80+rnd(i)*200)%120);if(Y(hill(x))<yy+10)continue;g.beginPath();g.moveTo(X(x),yy);g.lineTo(X(x)-3,yy+10);g.stroke()}}}
   // лентикулярные
   if(R.found.includes('lent')){const L=m.lam/DOM;for(let n=0;n<5;n++){const dx=(m.mode==='lee'||m.mode==='rotor')?(2*n+1)*Math.PI/k:Math.PI/k+n*L;if(xm+dx>1.05)break;
    for(const[z0,s]of[[3700,1],[5600,.8],[4600,.9]]){const x=xm+dx-((m.mode==='vert'||m.mode==='storm')?m.N/m.Uh*z0/k:0),z=ys(x,z0)+250;if(x<xm||x>1)continue;
-    g.fillStyle='rgba(250,252,255,.93)';g.beginPath();g.ellipse(X(x),Y(z),W*L*.24*s,H*.018,0,0,7);g.fill()}}}
+    g.fillStyle='rgba(250,252,255,.93)';g.beginPath();g.ellipse(X(x),Y(z),W*L*.24*s,H*.018,0,0,7);g.fill();hot('lent',{cx:X(x),cy:Y(z),rx:W*L*.24*s+6,ry:H*.018+10})}}}
   // ротор
-  if(m.mode==='rotor'){const x=xm+Math.PI/k,z=v.h*.45,r=H*.07;g.strokeStyle='#ff4d2e';g.lineWidth=3;g.beginPath();g.arc(X(x),Y(z),r,t*2,t*2+4.6);g.stroke();
+  if(m.mode==='rotor'){const x=xm+Math.PI/k,z=v.h*.45,r=H*.07;hot('rotor',{cx:X(x),cy:Y(z),rx:r*1.4,ry:r*1.4});g.strokeStyle='#ff4d2e';g.lineWidth=3;g.beginPath();g.arc(X(x),Y(z),r,t*2,t*2+4.6);g.stroke();
    const e=t*2+4.6;g.beginPath();g.moveTo(X(x)+r*Math.cos(e),Y(z)+r*Math.sin(e));g.lineTo(X(x)+r*Math.cos(e-.35)*1.25,Y(z)+r*Math.sin(e-.35)*1.25);g.stroke();
    if(v.RH>=55)for(let i=0;i<8;i++)cloud(X(x)+(rnd(i)-.5)*W*.06,Y(z+v.h*.55)+(rnd(i+5)-.5)*12,W*.014,'rgba(200,208,218,.85)')}
-  if(m.mode==='vert'&&m.Uh>=18||m.mode==='storm'){g.fillStyle='rgba(255,77,46,.18)';g.beginPath();g.ellipse(X(xm+.25),Y(8600),W*.16,H*.06,0,0,7);g.fill();g.fillStyle='#fff';g.font='600 12px "Golos Text",sans-serif';g.fillText('болтанка ясного неба',X(xm+.13),Y(8600)+4)}
-  if(m.mode==='block'){g.fillStyle='#fff';g.font='600 12px "Golos Text",sans-serif';g.fillText('нижний воздух обходит хребет сбоку',X(.02),Y(v.h*.35));g.strokeStyle='#ff4d2e';g.lineWidth=3;const yb=Y(v.h*.22);g.beginPath();g.moveTo(X(.05),yb);g.lineTo(X(xm-a*2.2),yb);g.stroke();g.beginPath();g.arc(X(xm-a*2.2),yb,4,0,7);g.stroke()}
-  if(m.mode==='storm'){const x=xm+.14;g.fillStyle='rgba(255,77,46,.22)';g.beginPath();g.ellipse(X(x+.05),Y(v.h*.7),W*.08,H*.14,0,0,7);g.fill()}
+  if(m.mode==='vert'&&m.Uh>=18||m.mode==='storm'){g.fillStyle='rgba(255,77,46,.18)';g.beginPath();g.ellipse(X(xm+.25),Y(8600),W*.16,H*.06,0,0,7);g.fill();tag('ТЯН — турбулентность ясного неба',X(xm+.25),Y(8600));hot('vert',{cx:X(xm+.25),cy:Y(8600),rx:W*.16,ry:Math.max(H*.06,22)})}
+  if(m.mode==='block'){g.fillStyle='#fff';g.font='600 12px "Golos Text",sans-serif';g.textAlign='left';g.fillText('нижний воздух обходит хребет сбоку',X(.02),Y(v.h*.35));hot('block',{x:0,y:Y(v.h*.9),w:X(xm),h:Y(0)-Y(v.h*.9)});g.strokeStyle='#ff4d2e';g.lineWidth=3;const yb=Y(v.h*.22);g.beginPath();g.moveTo(X(.05),yb);g.lineTo(X(xm-a*2.2),yb);g.stroke();g.beginPath();g.arc(X(xm-a*2.2),yb,4,0,7);g.stroke()}
+  if(m.mode==='storm'){const x=xm+.14;g.fillStyle='rgba(255,77,46,.22)';g.beginPath();g.ellipse(X(x+.05),Y(v.h*.7),W*.08,H*.14,0,0,7);g.fill();hot('storm',{cx:X(x+.05),cy:Y(v.h*.7),rx:W*.08,ry:H*.14})}
   // рельеф
   g.fillStyle='#4a6b3a';g.beginPath();g.moveTo(0,H);for(let i=0;i<=200;i++){const x=i/200;g.lineTo(X(x),Y(hill(x)))}g.lineTo(W,H);g.fill();
   if(v.h>1800){g.fillStyle='#f4f7fa';g.beginPath();const zs=v.h-600;for(let i=0;i<=200;i++){const x=i/200,z=hill(x);if(z>zs){g.lineTo(X(x),Y(z))}}g.closePath();g.fill()}
-  g.fillStyle='rgba(255,255,255,.9)';g.font='600 13px "Golos Text",sans-serif';g.fillText('ветер →',10,22);
-  g.fillText(sg(m.T0)+' °C',X(.06),Y(0)-6);g.fillText(sg(m.Tl)+' °C',X(.6),Y(0)-6)}
+  g.fillStyle='rgba(255,255,255,.9)';g.font='600 13px "Golos Text",sans-serif';g.textAlign='left';g.fillText('ветер →',10,22);
+  g.fillText(sg(m.T0)+' °C',X(.06),Y(0)-6);g.fillText(sg(m.Tl)+' °C',X(.6),Y(0)-6);
+  if(R.found.includes('foehn'))hot('foehn',{x:X(.6)-8,y:Y(0)-30,w:80,h:34})}
 };
 
 // ================= ТУМАНЫ =================
@@ -348,100 +362,369 @@ const FG={id:'tuman',tab:'Туманы',title:'Рецепт тумана',intro:
 };
 
 // ================= ОБЛАКА =================
-const CL={id:'oblaka',tab:'Облака',title:'Как родится облако',intro:'Облако появляется, когда поднимающийся воздух остывает до точки росы. Выберите, что поднимает воздух, и настройте условия.',
+// Международный атлас облаков ВМО: 10 родов, 15 видов, 9 разновидностей, 11 дополнительных особенностей, 4 сопутствующих облака и особые облака.
+const CLG={
+ ci:{n:'Перистые',lat:'Cirrus',ab:'Ci',tier:'верхний',zb:8500,zt:10000,sp:['fib','unc','spi','cas','flo'],va:['int','rad','ver','dup'],ft:['mam']},
+ cc:{n:'Перисто-кучевые',lat:'Cirrocumulus',ab:'Cc',tier:'верхний',zb:7000,zt:7600,sp:['str','len','cas','flo'],va:['und','lac'],ft:['vir','mam','cav']},
+ cs:{n:'Перисто-слоистые',lat:'Cirrostratus',ab:'Cs',tier:'верхний',zb:7500,zt:9000,sp:['fib','neb'],va:['dup','und'],ft:[]},
+ ac:{n:'Высококучевые',lat:'Altocumulus',ab:'Ac',tier:'средний',zb:3600,zt:4300,sp:['str','len','cas','flo','vol'],va:['tra','per','opa','dup','und','rad','lac'],ft:['vir','mam','asp','flu','cav']},
+ as:{n:'Высокослоистые',lat:'Altostratus',ab:'As',tier:'средний',zb:3200,zt:5600,sp:[],va:['tra','opa','dup','und','rad'],ft:['vir','pra','pan','mam']},
+ ns:{n:'Слоисто-дождевые',lat:'Nimbostratus',ab:'Ns',tier:'средний, от нижнего',zb:700,zt:6000,sp:[],va:[],ft:['pra','vir','pan']},
+ sc:{n:'Слоисто-кучевые',lat:'Stratocumulus',ab:'Sc',tier:'нижний',zb:1000,zt:1700,sp:['str','len','cas','flo','vol'],va:['tra','per','opa','dup','und','rad','lac'],ft:['mam','vir','pra','asp','flu']},
+ st:{n:'Слоистые',lat:'Stratus',ab:'St',tier:'нижний',zb:180,zt:600,sp:['neb','fra'],va:['opa','tra','und'],ft:['pra','flu']},
+ cu:{n:'Кучевые',lat:'Cumulus',ab:'Cu',tier:'нижний, растут вверх',zb:1100,zt:2400,sp:['hum','med','con','fra'],va:['rad'],ft:['pil','vel','vir','pra','arc','pan','tub','flu']},
+ cb:{n:'Кучево-дождевые',lat:'Cumulonimbus',ab:'Cb',tier:'все ярусы',zb:1100,zt:11500,sp:['cal','cap'],va:[],ft:['inc','pra','vir','pan','mam','pil','vel','arc','tub','mur','cau','flm']},
+ pyro:{n:'Пирокумулюс',lat:'Cumulus flammagenitus',ab:'',tier:'над пожаром',zb:2500,zt:6000,sp:[],va:[],ft:[],spc:1},
+ cont:{n:'Инверсионный след',lat:'Cirrus homogenitus',ab:'',tier:'верхний',zb:10000,zt:10400,sp:[],va:[],ft:[],spc:1},
+ nacr:{n:'Перламутровые',lat:'Полярные стратосферные',ab:'',tier:'стратосфера, 20–30 км',zb:22000,zt:25000,sp:[],va:[],ft:[],spc:1},
+ noct:{n:'Серебристые',lat:'Noctilucent',ab:'',tier:'мезосфера, около 82 км',zb:82000,zt:83000,sp:[],va:[],ft:[],spc:1}};
+const CLGO=['ci','cc','cs','ac','as','ns','sc','st','cu','cb','pyro','cont','nacr','noct'];
+const SPN={fib:'Волокнистые',unc:'Когтевидные',spi:'Плотные',cas:'Башенковидные',flo:'Хлопьевидные',str:'Слоистообразные',neb:'Туманообразные',len:'Чечевицеобразные',fra:'Разорванные',hum:'Плоские',med:'Средние',con:'Мощные',cal:'Лысые',cap:'Волосатые',vol:'Валообразные'};
+const SPL={fib:'fibratus',unc:'uncinus',spi:'spissatus',cas:'castellanus',flo:'floccus',str:'stratiformis',neb:'nebulosus',len:'lenticularis',fra:'fractus',hum:'humilis',med:'mediocris',con:'congestus',cal:'calvus',cap:'capillatus',vol:'volutus'};
+const VAN={int:'Перепутанные',ver:'Хребтовидные',und:'Волнистые',rad:'Лучистые',lac:'Дырявые',dup:'Двойные',tra:'Просвечивающие',per:'С просветами',opa:'Непросвечивающие'};
+const VAL={int:'intortus',ver:'vertebratus',und:'undulatus',rad:'radiatus',lac:'lacunosus',dup:'duplicatus',tra:'translucidus',per:'perlucidus',opa:'opacus'};
+const FTN={inc:'Наковальня',mam:'Вымя',vir:'Полосы падения',pra:'Осадки до земли',arc:'Вал',tub:'Воронка',asp:'Бурные волны',flu:'Волны-гребешки',cav:'Дыра',mur:'Стена',cau:'Хвост',pil:'Шапка',vel:'Парус',pan:'Разорванно-дождевые',flm:'Бобровый хвост'};
+const FTL={inc:'incus',mam:'mamma',vir:'virga',pra:'praecipitatio',arc:'arcus',tub:'tuba',asp:'asperitas',flu:'fluctus',cav:'cavum',mur:'murus',cau:'cauda',pil:'pileus',vel:'velum',pan:'pannus',flm:'flumen'};
+const ACC=['pil','vel','pan','flm'];
+const CLmk=(id,grp,n,lat,c,u,p)=>({id,grp,n,lat,c,u,p:Object.assign({mode:'atlas',sp:'',va:'',ft:''},p)});
+const CLT=[
+ CLmk('ci','Роды облаков','Перистые','Cirrus, Ci · верхний ярус','Белые нити, перья и «когти» из ледяных кристаллов на высоте 7–12 км. Сквозь них светит солнце. Осадков не дают. Если надвигаются и густеют, через сутки придёт ненастье.','Влажный воздух на большой высоте при температуре ниже −40 °C, далёкий тёплый фронт или струйное течение.',{g:'ci',sp:'unc'}),
+ CLmk('cc','Роды облаков','Перисто-кучевые','Cirrocumulus, Cc · верхний ярус','Мелкая рябь из крошечных белых хлопьев без теней, «как песок на дне» или рыбья чешуя. Высота 6–8 км, лёд и переохлаждённые капли.','Волны и слабая неустойчивость в тонком влажном слое на большой высоте.',{g:'cc',sp:'str',va:'und'}),
+ CLmk('cs','Роды облаков','Перисто-слоистые','Cirrostratus, Cs · верхний ярус','Тонкая белая вуаль на высоте 6–10 км. Вокруг солнца и луны рисуется гало, круг радиусом 22°. Предметы ещё дают тени.','Медленный подъём воздуха перед тёплым фронтом, за 500–700 км до его линии.',{g:'cs',sp:'fib'}),
+ CLmk('ac','Роды облаков','Высококучевые','Altocumulus, Ac · средний ярус','«Барашки»: белые или сероватые хлопья, пластины и валы с тенями на высоте 2–6 км. Вокруг солнца бывает цветной венец.','Волнообразные движения, сдвиг ветра или слабая неустойчивость во влажном слое на средней высоте.',{g:'ac',sp:'str',va:'per'}),
+ CLmk('as','Роды облаков','Высокослоистые','Altostratus, As · средний ярус','Серовато-синяя пелена на высоте 3–6 км. Солнце видно как через матовое стекло, теней нет. Предвещает дождь через несколько часов.','Тёплый фронт в 150–450 км: восходящий воздух насыщается на средних высотах.',{g:'as',va:'tra'}),
+ CLmk('ns','Роды облаков','Слоисто-дождевые','Nimbostratus, Ns · средний и нижний ярус','Тёмно-серый сплошной покров толщиной в несколько километров. Солнца не видно совсем. Обложной дождь или снег на много часов.','Тёплый влажный воздух медленно скользит вверх по клину холодного у линии тёплого фронта.',{g:'ns',ft:'pra'}),
+ CLmk('sc','Роды облаков','Слоисто-кучевые','Stratocumulus, Sc · нижний ярус','Серые валы, гряды и глыбы, сомкнутые или с просветами, на высоте 0,5–2 км. Самые распространённые облака на Земле. Осадки редкие и слабые.','Кучевые расплываются под задерживающим слоем, или влажный слой перемешивается ветром.',{g:'sc',sp:'str',va:'opa'}),
+ CLmk('st','Роды облаков','Слоистые','Stratus, St · нижний ярус','Ровная серая пелена без формы, основание 50–400 м, прячет верхушки холмов и башен. Из неё сеет морось. Это поднявшийся туман.','Влажный воздух остывает под инверсией ночью или над холодной водой, ветер приподнимает туман.',{g:'st',sp:'neb'}),
+ CLmk('cu','Роды облаков','Кучевые','Cumulus, Cu · нижний ярус, растут вверх','Белые «ватные» облака с плоским тёмным дном и куполами-«капустой» сверху, освещёнными солнцем. Основание 0,8–2 км.','Солнце прогревает землю, тёплые пузыри воздуха всплывают. Основание облака лежит на уровне конденсации.',{g:'cu',sp:'med'}),
+ CLmk('cb','Роды облаков','Кучево-дождевые','Cumulonimbus, Cb · все ярусы','Грозовая гора высотой до 12–16 км с ледяной вершиной, часто с наковальней. Ливни, гроза, град, шквал, иногда смерч.','Сильная неустойчивость, тёплый влажный воздух у земли, задерживающий слой высоко, у тропопаузы.',{g:'cb',sp:'cap',ft:'inc'}),
+ CLmk('fib','Виды','Волокнистые','fibratus · Ci, Cs','Длинные тонкие нити, почти прямые или плавно изогнутые, без крючков и хлопьев на концах.','Кристаллы льда падают из облака и растягиваются ветром, скорость которого меняется с высотой.',{g:'ci',sp:'fib'}),
+ CLmk('unc','Виды','Когтевидные','uncinus · Ci','Нити с крючком или запятой на конце, как следы когтей. Головка — место, где растут кристаллы, хвост — падающий лёд.','Усиление ветра на высоте, часто впереди тёплого фронта: через 12–24 часа погода испортится.',{g:'ci',sp:'unc'}),
+ CLmk('spi','Виды','Плотные','spissatus · Ci','Плотные перистые клочья, против солнца серые и могут его закрыть. Часто это остаток наковальни отгремевшей грозы.','Много льда на высоте: остатки кучево-дождевых или сильный подъём воздуха.',{g:'ci',sp:'spi'}),
+ CLmk('cas','Виды','Башенковидные','castellanus · Ci, Cc, Ac, Sc','Зубцы и башенки на общем основании, как стена крепости. Башни выше, чем ширина у основания.','Неустойчивость в слое на высоте. Высококучевые башенковидные утром — верный признак гроз во второй половине дня.',{g:'ac',sp:'cas'}),
+ CLmk('flo','Виды','Хлопьевидные','floccus · Ci, Cc, Ac, Sc','Отдельные пушистые клочья с рваным низом, под которыми часто висят полосы падения.','Неустойчивость на высоте, как у башенковидных, но основание разрушено нисходящими потоками.',{g:'ac',sp:'flo'}),
+ CLmk('str','Виды','Слоистообразные','stratiformis · Cc, Ac, Sc','Широкий слой или пласт из элементов, который тянется на большое расстояние.','Обширный влажный слой с медленным подъёмом или перемешиванием.',{g:'sc',sp:'str'}),
+ CLmk('neb','Виды','Туманообразные','nebulosus · Cs, St','Однородная пелена без заметных деталей, как туман на высоте.','Медленное равномерное охлаждение большого слоя воздуха.',{g:'st',sp:'neb'}),
+ CLmk('len','Виды','Чечевицеобразные','lenticularis · Cc, Ac, Sc','Гладкие линзы и «летающие тарелки», иногда стопкой. Стоят на месте, хотя ветер сильный.','Горные волны за хребтом: воздух поднимается на гребне волны и конденсируется, а на спуске испаряется.',{g:'ac',sp:'len'}),
+ CLmk('fra','Виды','Разорванные','fractus · Cu, St','Рваные клочья с изменчивыми очертаниями, быстро меняются и тают.','Сильный ветер разрывает облака, или влажный воздух под дождём конденсируется клочьями.',{g:'cu',sp:'fra'}),
+ CLmk('hum','Виды','Плоские','humilis · Cu','Кучевые хорошей погоды: ширина заметно больше высоты.','Слабая конвекция, задерживающий слой близко к основанию.',{g:'cu',sp:'hum'}),
+ CLmk('med','Виды','Средние','mediocris · Cu','Кучевые умеренной высоты, примерно такие же высокие, как широкие, с бугристыми вершинами.','Конвекция средней силы.',{g:'cu',sp:'med'}),
+ CLmk('con','Виды','Мощные','congestus · Cu','Высокие башни до 5–8 км с «цветной капустой» сверху. Могут дать ливень и перерасти в грозу.','Сильная неустойчивость и высокий задерживающий слой.',{g:'cu',sp:'con'}),
+ CLmk('cal','Виды','Лысые','calvus · Cb','Кучево-дождевое облако с ещё гладкой, «лысой» вершиной: верх только начинает замерзать.','Молодая гроза: башня только что достигла уровня оледенения.',{g:'cb',sp:'cal'}),
+ CLmk('cap','Виды','Волосатые','capillatus · Cb','Вершина кучево-дождевого облака волокнистая, ледяная, как спутанные волосы. Часто с наковальней.','Зрелая гроза: вершина полностью замёрзла.',{g:'cb',sp:'cap'}),
+ CLmk('vol','Виды','Валообразные','volutus · Ac, Sc','Одиночный длинный горизонтальный вал-труба, отделённый от других облаков. Медленно перекатывается вокруг своей оси.','Порыв холодного воздуха от грозы или морской бриз подныривает под влажный слой.',{g:'sc',sp:'vol'}),
+ CLmk('int','Разновидности','Перепутанные','intortus · Ci','Нити перистых облаков изогнуты и спутаны беспорядочно.','Неравномерный ветер на высоте.',{g:'ci',sp:'fib',va:'int'}),
+ CLmk('ver','Разновидности','Хребтовидные','vertebratus · Ci','Расположение нитей напоминает рыбий скелет или рёбра.','Нити отходят от общей полосы по ветру.',{g:'ci',sp:'fib',va:'ver'}),
+ CLmk('und','Разновидности','Волнистые','undulatus · Cc, Cs, Ac, As, Sc, St','Облака собраны в параллельные волны или гряды.','Волны на границе слоёв с разным ветром.',{g:'ac',sp:'str',va:'und'}),
+ CLmk('rad','Разновидности','Лучистые','radiatus · Ci, Ac, As, Sc, Cu','Широкие параллельные полосы, которые из-за перспективы сходятся к одной точке у горизонта.','Облака вытягиваются вдоль ветра, например «облачные улицы» из кучевых.',{g:'ci',sp:'fib',va:'rad'}),
+ CLmk('lac','Разновидности','Дырявые','lacunosus · Cc, Ac, Sc','Слой с округлыми просветами, похожий на сетку или соты.','Нисходящие струйки воздуха пробивают дыры в тонком слое.',{g:'ac',sp:'str',va:'lac'}),
+ CLmk('dup','Разновидности','Двойные','duplicatus · Ci, Cs, Ac, As, Sc','Два слоя и больше на разных высотах, частично перекрывают друг друга.','Несколько влажных слоёв, разделённых сухими.',{g:'ac',sp:'str',va:'dup'}),
+ CLmk('tra','Разновидности','Просвечивающие','translucidus · Ac, As, Sc, St','Слой тонкий: сквозь него видно положение солнца или луны.','Мало воды в облаке.',{g:'as',va:'tra'}),
+ CLmk('per','Разновидности','С просветами','perlucidus · Ac, Sc','Между элементами слоя видны просветы голубого неба.','Слой распадается на ячейки.',{g:'ac',sp:'str',va:'per'}),
+ CLmk('opa','Разновидности','Непросвечивающие','opacus · Ac, As, Sc, St','Плотный слой полностью закрывает солнце и луну.','Много воды, толстый слой.',{g:'sc',sp:'str',va:'opa'}),
+ CLmk('inc','Дополнительные особенности','Наковальня','incus · Cb','Плоская ледяная вершина грозы растекается под тропопаузой и тянется по ветру на десятки и сотни километров.','Восходящий поток упирается в тропопаузу и растекается в стороны.',{g:'cb',sp:'cap',ft:'inc'}),
+ CLmk('mam','Дополнительные особенности','Вымя','mamma · Ci, Cc, Ac, As, Sc, Cb','Округлые мешки, свисающие с нижней поверхности облака, чаще всего под наковальней грозы. Особенно красивы на закате.','Холодный насыщенный воздух опускается из облака вниз пузырями.',{g:'cb',sp:'cap',ft:'mam'}),
+ CLmk('vir','Дополнительные особенности','Полосы падения','virga · Cc, Ac, As, Ns, Sc, Cu, Cb','Полосы дождя или снега, которые свисают из облака, но испаряются, не долетая до земли.','Сухой воздух под облаком.',{g:'ac',sp:'flo',ft:'vir'}),
+ CLmk('pra','Дополнительные особенности','Осадки до земли','praecipitatio · As, Ns, Sc, St, Cu, Cb','Дождь, снег или град, которые долетают до земли. Видны как серые столбы под облаком.','Капли и снежинки выросли достаточно, чтобы не испариться по пути.',{g:'ns',ft:'pra'}),
+ CLmk('arc','Дополнительные особенности','Вал','arcus · Cu, Cb','Плотный горизонтальный вал на переднем крае грозы, «шельф». За ним налетает шквал.','Холодный воздух из грозы растекается у земли и поднимает тёплый воздух перед собой.',{g:'cb',sp:'cap',ft:'arc'}),
+ CLmk('tub','Дополнительные особенности','Воронка','tuba · Cu, Cb','Облачная воронка или хобот, свисающий из основания облака. Если коснётся земли, это смерч.','Сильное вращение под облаком.',{g:'cb',sp:'cap',ft:'tub'}),
+ CLmk('asp','Дополнительные особенности','Бурные волны','asperitas · Sc, Ac','Нижняя поверхность облака изрезана волнами, как бурное море, если смотреть на него снизу. Признана отдельной особенностью только в 2017 году.','Волны, пришедшие от гроз или гор, раскачивают слой облака.',{g:'sc',sp:'str',ft:'asp'}),
+ CLmk('flu','Дополнительные особенности','Волны-гребешки','fluctus · Ci, Ac, Sc, St, Cu','Короткоживущие волны, похожие на гребни прибоя, на верхней поверхности облака. Волны Кельвина — Гельмгольца.','Сильный сдвиг ветра: верхний слой воздуха быстро скользит по нижнему.',{g:'sc',sp:'str',ft:'flu'}),
+ CLmk('cav','Дополнительные особенности','Дыра','cavum · Cc, Ac','Круглая или вытянутая дыра в тонком слое, в середине которой висят полосы падения из льда. Часто появляется после пролёта самолёта.','Слой из переохлаждённых капель: кристаллы льда растут за счёт капель, тяжелеют и падают.',{g:'ac',sp:'str',ft:'cav'}),
+ CLmk('mur','Дополнительные особенности','Стена','murus · Cb','Опущенная часть основания грозы под зоной восходящего потока. Если вращается, может родиться смерч.','Влажный воздух из-под дождевой зоны засасывается в мощный восходящий поток.',{g:'cb',sp:'cap',ft:'mur'}),
+ CLmk('cau','Дополнительные особенности','Хвост','cauda · Cb','Горизонтальная облачная полоса, которая тянется от стены к зоне осадков.','Поток влажного воздуха втягивается в стену облака.',{g:'cb',sp:'cap',ft:'cau'}),
+ CLmk('pil','Сопутствующие облака','Шапка','pileus · Cu, Cb','Гладкая тонкая шапочка над вершиной растущей башни. Башня пробивает её через несколько минут.','Быстрая башня поднимает влажный слой над собой до насыщения.',{g:'cu',sp:'con',ft:'pil'}),
+ CLmk('vel','Сопутствующие облака','Парус','velum · Cu, Cb','Тонкая широкая пелена, через которую проходят вершины башен, как через юбку.','Влажный слой на высоте приподнят растущими облаками.',{g:'cu',sp:'con',ft:'vel'}),
+ CLmk('pan','Сопутствующие облака','Разорванно-дождевые','pannus · As, Ns, Cu, Cb','Тёмные рваные клочья под основным облаком, быстро несутся по ветру. Очень низкая облачность в дождь.','Воздух под дождём насыщается влагой и конденсируется клочьями.',{g:'ns',ft:'pan'}),
+ CLmk('flm','Сопутствующие облака','Бобровый хвост','flumen · Cb','Полоса облаков на уровне основания, которая тянется к грозе, как бобровый хвост. Признак суперячейки.','Тёплый влажный воздух втекает в вращающуюся грозу.',{g:'cb',sp:'cap',ft:'flm'}),
+ CLmk('pyro','Особые облака','Пирокумулюс','Cumulus flammagenitus','Кучевое облако над большим пожаром или извержением. Может вырасти в грозу (пирокумулонимбус) и поджечь лес молниями.','Жар пожара создаёт мощный восходящий поток, в нём конденсируется влага.',{g:'pyro'}),
+ CLmk('cont','Особые облака','Инверсионный след','Cirrus homogenitus','Белые полосы за самолётом. Если воздух на высоте влажный, следы держатся часами и расплываются в перистые облака.','Водяной пар из двигателей замерзает в холодном воздухе ниже −40 °C.',{g:'cont'}),
+ CLmk('nacr','Особые облака','Перламутровые','полярные стратосферные облака, 20–30 км','Переливаются всеми цветами радуги, светятся после заката. Бывают зимой у полюсов, иногда видны в Скандинавии и на Севере России.','Мороз ниже −78 °C в стратосфере. На них идут реакции, которые разрушают озоновый слой.',{g:'nacr'}),
+ CLmk('noct','Особые облака','Серебристые','мезосферные облака, около 82 км','Самые высокие облака на Земле. Светятся серебристо-голубым в летние ночи, когда солнце уже за горизонтом, а их ещё освещает.','Летом мезосфера охлаждается ниже −120 °C, и пар замерзает на частицах метеорной пыли.',{g:'noct'})];
+
+const CL={id:'oblaka',tab:'Облака',title:'Выберите облако',intro:'Нажмите на картинку рода облаков, затем выберите вид, разновидность и особенность. Во вкладке «Вырастить» облако родится само из погодных условий.',
  ctr:[
-  {k:'mech',t:'chips',l:'Что поднимает воздух',o:[['conv','Прогрев солнцем'],['warm','Тёплый фронт'],['wave','Волны на высоте'],['cool','Остывание под инверсией']],v:'conv'},
-  {k:'T',t:'range',l:'Температура у земли',min:-10,max:35,st:1,u:' °C',v:24,fmt:sg,on:v=>v.mech==='conv'},
-  {k:'RH',t:'range',l:'Влажность у земли',min:20,max:100,st:1,u:'%',v:60,on:v=>v.mech==='conv'||v.mech==='cool'},
-  {k:'gam',t:'range',l:'Падение температуры с высотой',min:.4,max:1,st:.05,u:' °C/100 м',v:.75,fmt:v=>v.toFixed(2).replace('.',','),on:v=>v.mech==='conv',hint:'Больше 0,65 — воздух неустойчив, пузыри растут вверх'},
-  {k:'inv',t:'range',l:'Задерживающий слой (инверсия)',min:.5,max:13,st:.5,u:' км',v:6,fmt:v=>String(v).replace('.',','),on:v=>v.mech==='conv',hint:'Выше него облако расти не может'},
-  {k:'dist',t:'range',l:'Расстояние до линии фронта',min:0,max:1000,st:25,u:' км',v:600,on:v=>v.mech==='warm'},
-  {k:'zl',t:'range',l:'Высота влажного слоя',min:1,max:12,st:.5,u:' км',v:4,fmt:v=>String(v).replace('.',','),on:v=>v.mech==='wave'},
-  {k:'RHa',t:'range',l:'Влажность на высоте',min:20,max:100,st:5,u:'%',v:80,on:v=>v.mech==='warm'||v.mech==='wave'},
-  {k:'wind',t:'range',l:'Ветер у земли',min:0,max:12,st:1,u:' м/с',v:4,on:v=>v.mech==='cool',hint:'Ветер перемешивает слой и приподнимает облако от земли'}],
- types:[
-  {id:'cu',n:'Кучевые',lat:'Cumulus, Cu · нижний ярус',p:{mech:'conv',T:24,RH:55,gam:.75,inv:3,dist:600,zl:4,RHa:80,wind:4},
-   c:'Белые «ватные» облака с плоским дном и куполами сверху. Основание 0,8–2 км. Бывают плоские (хорошая погода), средние и мощные башни, из которых брызжет ливень.',
-   u:'Солнце прогревает землю, тёплые пузыри воздуха всплывают. Основание облака — на уровне конденсации.'},
-  {id:'cb',n:'Кучево-дождевые',lat:'Cumulonimbus, Cb · все ярусы',p:{mech:'conv',T:30,RH:60,gam:.9,inv:12,dist:600,zl:4,RHa:80,wind:4},
-   c:'Грозовая гора высотой до 12–16 км с ледяной «наковальней» наверху. Ливни, гроза, град, шквал, иногда смерч.',
-   u:'Сильная неустойчивость, тёплый влажный воздух у земли, задерживающий слой высоко (у тропопаузы).'},
-  {id:'sc',n:'Слоисто-кучевые',lat:'Stratocumulus, Sc · нижний ярус',p:{mech:'conv',T:18,RH:75,gam:.7,inv:1,dist:600,zl:4,RHa:80,wind:4},
-   c:'Серые валы и гряды, сомкнутые или с просветами. Основание 0,5–2 км. Самые распространённые облака на Земле. Осадки редко, слабые.',
-   u:'Кучевые расплываются под задерживающим слоем, или влажный слой перемешивается ветром.'},
-  {id:'st',n:'Слоистые',lat:'Stratus, St · нижний ярус',p:{mech:'cool',T:24,RH:97,gam:.75,inv:6,dist:600,zl:4,RHa:80,wind:5},
-   c:'Ровная серая пелена без формы, основание 50–400 м, может цепляться за верхушки зданий. Из неё сеет морось. Это поднявшийся туман.',
-   u:'Влажный воздух остывает под инверсией ночью или над холодной водой, ветер приподнимает туман.'},
-  {id:'ns',n:'Слоисто-дождевые',lat:'Nimbostratus, Ns · средний ярус',p:{mech:'warm',T:24,RH:60,gam:.75,inv:6,dist:100,zl:4,RHa:90,wind:4},
-   c:'Тёмно-серый сплошной покров толщиной в несколько километров. Солнца не видно совсем. Обложной дождь или снег на много часов.',
-   u:'Тёплый влажный воздух медленно скользит вверх по клину холодного у линии тёплого фронта.'},
-  {id:'as',n:'Высокослоистые',lat:'Altostratus, As · средний ярус',p:{mech:'warm',T:24,RH:60,gam:.75,inv:6,dist:300,zl:4,RHa:85,wind:4},
-   c:'Серовато-синяя пелена на высоте 3–6 км. Солнце видно как через матовое стекло, тени нет. Предвещает дождь через несколько часов.',
-   u:'Тёплый фронт в 150–450 км: восходящий воздух насыщается на средних высотах.'},
-  {id:'ac',n:'Высококучевые',lat:'Altocumulus, Ac · средний ярус',p:{mech:'wave',T:24,RH:60,gam:.75,inv:6,dist:600,zl:4,RHa:80,wind:4},
-   c:'«Барашки»: белые или сероватые хлопья, пластины и валы на высоте 2–6 км. Чем крупнее, тем ниже. Вокруг солнца бывает цветной венец.',
-   u:'Волнообразные движения и сдвиг ветра во влажном слое на средней высоте.'},
-  {id:'cc',n:'Перисто-кучевые',lat:'Cirrocumulus, Cc · верхний ярус',p:{mech:'wave',T:24,RH:60,gam:.75,inv:6,dist:600,zl:8,RHa:80,wind:4},
-   c:'Мелкая рябь из крошечных белых хлопьев без теней, «как песок на дне». Высота 6–8 км, состоят из кристаллов льда и переохлаждённых капель.',
-   u:'Волны и неустойчивость в тонком влажном слое на большой высоте.'},
-  {id:'cs',n:'Перисто-слоистые',lat:'Cirrostratus, Cs · верхний ярус',p:{mech:'warm',T:24,RH:60,gam:.75,inv:6,dist:550,zl:4,RHa:70,wind:4},
-   c:'Тонкая белая вуаль на высоте 6–10 км. Вокруг солнца и луны рисуется гало — круг радиусом 22°. Дают тени.',
-   u:'Тёплый фронт в 450–750 км: восходящий воздух насыщается льдом в верхних слоях.'},
-  {id:'ci',n:'Перистые',lat:'Cirrus, Ci · верхний ярус',p:{mech:'warm',T:24,RH:60,gam:.75,inv:6,dist:850,zl:4,RHa:60,wind:4},
-   c:'Белые нити, перья и «когти» из ледяных кристаллов на высоте 7–12 км. Осадков не дают. Если надвигаются и густеют — через сутки придёт ненастье.',
-   u:'Влажность на большой высоте, далёкий тёплый фронт или высокий волнистый слой.'}],
- calc(v){let id=null,zb=0,zt=0,sp='',note='';
+  {k:'mode',t:'chips',l:'Режим',o:[['atlas','Выбрать по атласу'],['grow','Вырастить облако']],v:'atlas',re:1},
+  {k:'g',t:'gallery',l:'Род облаков',v:'cu',on:v=>v.mode==='atlas',re:1},
+  {k:'sp',t:'chips',l:'Вид',o:v=>CLG[v.g].sp.map(i=>[i,SPN[i]]),v:'med',on:v=>v.mode==='atlas'&&CLG[v.g].sp.length},
+  {k:'va',t:'chips',l:'Разновидность',o:v=>[['','Обычная'],...CLG[v.g].va.map(i=>[i,VAN[i]])],v:'',on:v=>v.mode==='atlas'&&CLG[v.g].va.length},
+  {k:'ft',t:'chips',l:'Особенность и сопутствующие облака',o:v=>[['','Нет'],...CLG[v.g].ft.map(i=>[i,FTN[i]])],v:'',on:v=>v.mode==='atlas'&&CLG[v.g].ft.length},
+  {k:'mech',t:'chips',l:'Что поднимает воздух',o:[['conv','Прогрев солнцем'],['warm','Тёплый фронт'],['wave','Волны на высоте'],['cool','Остывание под инверсией']],v:'conv',on:v=>v.mode==='grow'},
+  {k:'T',t:'range',l:'Температура у земли',min:-10,max:35,st:1,u:' °C',v:24,fmt:sg,on:v=>v.mode==='grow'&&v.mech==='conv'},
+  {k:'RH',t:'range',l:'Влажность у земли',min:20,max:100,st:1,u:'%',v:60,on:v=>v.mode==='grow'&&(v.mech==='conv'||v.mech==='cool')},
+  {k:'gam',t:'range',l:'Падение температуры с высотой',min:.4,max:1,st:.05,u:' °C/100 м',v:.75,fmt:v=>v.toFixed(2).replace('.',','),on:v=>v.mode==='grow'&&v.mech==='conv',hint:'Больше 0,65 — воздух неустойчив, пузыри растут в башни'},
+  {k:'inv',t:'range',l:'Задерживающий слой (инверсия)',min:.5,max:13,st:.5,u:' км',v:6,fmt:v=>String(v).replace('.',','),on:v=>v.mode==='grow'&&v.mech==='conv',hint:'Выше него облако расти не может'},
+  {k:'dist',t:'range',l:'Расстояние до линии фронта',min:0,max:1000,st:25,u:' км',v:600,on:v=>v.mode==='grow'&&v.mech==='warm'},
+  {k:'zl',t:'range',l:'Высота влажного слоя',min:1,max:12,st:.5,u:' км',v:4,fmt:v=>String(v).replace('.',','),on:v=>v.mode==='grow'&&v.mech==='wave'},
+  {k:'RHa',t:'range',l:'Влажность на высоте',min:20,max:100,st:5,u:'%',v:80,on:v=>v.mode==='grow'&&(v.mech==='warm'||v.mech==='wave')},
+  {k:'wind',t:'range',l:'Ветер у земли',min:0,max:12,st:1,u:' м/с',v:4,on:v=>v.mode==='grow'&&v.mech==='cool',hint:'Ветер перемешивает слой и приподнимает облако от земли'}],
+ types:CLT,
+ fix(v){const G=CLG[v.g]||CLG.cu;if(!CLG[v.g])v.g='cu';if(!G.sp.includes(v.sp))v.sp=G.sp.includes('med')?'med':(G.sp[0]||'');if(!G.va.includes(v.va))v.va='';if(!G.ft.includes(v.ft))v.ft='';if(v.g==='cb'&&v.sp==='cal'&&(v.ft==='inc'||v.ft==='mam'))v.sp='cap'},
+ grow(v){let g=null,sp='',va='',ft='',zb=0,zt=0,note='';
   if(v.mech==='conv'){const Td=dew(v.T,v.RH),lcl=125*(v.T-Td),inv=v.inv*1000;zb=lcl;
    if(lcl>3500)note='Воздух слишком сухой: пузыри всплывают, но не успевают насытиться. Облаков нет, есть только болтанка.';
    else if(inv<=lcl+100)note='Задерживающий слой ниже уровня конденсации: облаку негде образоваться, дымка под инверсией.';
    else{const top=v.gam>=.65?inv:Math.min(inv,lcl+(v.gam-.4)*3000);zt=top;const d=top-lcl;
     if(d<150)note='Устойчивый воздух: пузыри гаснут, едва дойдя до уровня конденсации.';
-    else if(inv-lcl<700&&v.RH>=60){id='sc';zt=inv}
-    else if(top>=7000&&d>=4500){id='cb';sp=top>=9000?'с наковальней (capillatus)':'лысые (calvus)'}
-    else{id='cu';sp=d<800?'плоские (humilis)':d<2500?'средние (mediocris)':'мощные (congestus)'}}}
+    else if(inv-lcl<700&&v.RH>=60){g='sc';sp='str';zt=inv}
+    else if(top>=7000&&d>=4500){g='cb';sp=top>=9000?'cap':'cal';ft=top>=9000?'inc':'pra'}
+    else{g='cu';sp=d<800?'hum':d<2500?'med':'con';if(sp==='con'&&d>=3500)ft='pra'}}}
   else if(v.mech==='warm'){if(v.RHa<40)note='Наверху слишком сухо: тёплый фронт идёт без облаков (так бывает редко).';
-   else{const d=v.dist;if(d>=750){id='ci';zb=8500;zt=10500}else if(d>=450){id='cs';zb=7000;zt=9500}else if(d>=150){id='as';zb=3500;zt=6000}else{id='ns';zb=900;zt=6500}}}
+   else{const d=v.dist;if(d>=750){g='ci';sp='unc';zb=8500;zt=10500}else if(d>=450){g='cs';sp='neb';zb=7000;zt=9500}else if(d>=150){g='as';va=d>=300?'tra':'opa';zb=3500;zt=6000}else{g='ns';ft='pra';zb=900;zt=6500}}}
   else if(v.mech==='wave'){const z=v.zl*1000;if(v.RHa<45)note='Наверху сухо: волны есть, но облаков в них не видно.';
-   else if(z<2000){id='sc';zb=z;zt=z+500;sp='волнистые (undulatus)'}else if(z<6000){id='ac';zb=z;zt=z+500;sp=v.RHa>=90?'просвечивающие, сплошным слоем':'волнистые (undulatus)'}else if(v.RHa>=70){id='cc';zb=z;zt=z+300}else{id='ci';zb=z;zt=z+1200}}
+   else if(z<2000){g='sc';sp='str';va='und';zb=z;zt=z+500}else if(z<6000){g='ac';sp='str';va=v.RHa>=90?'opa':'und';zb=z;zt=z+500}else if(v.RHa>=70){g='cc';sp='str';va='und';zb=z;zt=z+300}else{g='ci';sp='fib';zb=z;zt=z+1200}}
   else{const Td=dew(15,v.RH),lcl=125*(15-Td);
    if(v.RH<80)note='Воздух суховат: охлаждения под инверсией не хватает для облаков.';
    else if(v.wind<2&&v.RH>=96)note='Ветра нет: облако легло прямо на землю. Это туман! Загляните во вкладку «Туманы».';
-   else if(v.RH>=95){id='st';zb=Math.max(60,lcl+v.wind*25);zt=zb+400}else{id='sc';zb=Math.max(300,lcl);zt=zb+600}}
-  const ty=id&&this.types.find(t=>t.id===id);
-  const facts=[];if(id){facts.push(['Основание',zb<1000?f0(zb)+' м':(zb/1000).toFixed(1).replace('.',',')+' км'],['Верхняя граница',(zt/1000).toFixed(1).replace('.',',')+' км']);if(sp)facts.push(['Вид',sp]);
-   const pr={cu:sp.includes('мощн')?'кратковременный ливень':'нет',cb:'ливень, гроза, град',sc:'редко, слабые',st:'морось, мелкий снег',ns:'обложной дождь, снег',as:'слабые, часто не долетают',ac:'нет',cc:'нет',cs:'нет',ci:'нет'}[id];
-   facts.push(['Осадки',pr],['Состав',zb>=6500?'ледяные кристаллы':zt>=6500?'капли внизу, лёд вверху':'капли воды'])}
-  return{name:ty?ty.n:'Облаков нет',lat:ty?ty.lat:'',text:ty?ty.c.split('. ')[0]+'.':note,facts,found:id?[id]:[],m:{id,zb,zt,v}}},
- draw(g,W,H,R,t){const m=R.m,v=m.v,ZM=13000,Y=z=>H-16-z/ZM*(H-26),L=46;
-  const sky=g.createLinearGradient(0,0,0,H);const dark=m.id==='ns'||m.id==='cb';sky.addColorStop(0,dark?'#3c4c63':'#2f73c4');sky.addColorStop(1,dark?'#8a98a8':'#bfe0fa');g.fillStyle=sky;g.fillRect(0,0,W,H);
-  g.font='600 12px "Golos Text",sans-serif';
-  for(const[z,n]of[[2000,'нижний'],[6000,'средний']]){g.strokeStyle='rgba(255,255,255,.35)';g.setLineDash([5,5]);g.beginPath();g.moveTo(L,Y(z));g.lineTo(W,Y(z));g.stroke();g.setLineDash([])}
-  g.fillStyle='rgba(255,255,255,.9)';for(let z=0;z<=12;z+=2)g.fillText(z+' км',6,Y(z*1000)+4);
-  g.fillStyle='rgba(255,255,255,.7)';g.fillText('верхний ярус',W-96,Y(11500));g.fillText('средний ярус',W-96,Y(5300));g.fillText('нижний ярус',W-96,Y(1300));
-  const sunVis=!(m.id==='ns'||m.id==='st'),sx=W*.78,sy=Y(10500);
-  if(m.id!=='ns'){g.fillStyle=m.id==='as'?'rgba(255,240,200,.6)':'#ffd84a';g.beginPath();g.arc(sx,sy,m.id==='as'?14:18,0,7);g.fill()}
-  if(m.id==='cs'){g.strokeStyle='rgba(255,255,255,.7)';g.lineWidth=3;g.beginPath();g.arc(sx,sy,H*.12,0,7);g.stroke()}
-  g.fillStyle='#4f7a3c';g.fillRect(0,Y(0),W,H-Y(0));
-  const puff=(x,y,r,c)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill()};
-  const rain=(x0,x1,ytop,c,n=40,sn=false)=>{g.strokeStyle=c;g.fillStyle=c;g.lineWidth=1.3;for(let i=0;i<n;i++){const x=x0+rnd(i)*(x1-x0),y=ytop+((rnd(i+1)*500+t*(sn?40:200))%(Y(0)-ytop));if(sn)g.fillRect(x,y,2,2);else{g.beginPath();g.moveTo(x,y);g.lineTo(x-2,y+8);g.stroke()}}};
-  const id=m.id,zb=Y(m.zb),zt=Y(m.zt),dr=t*6%W;
-  if(id==='cu'){for(let c=0;c<4;c++){const cx=(W*(.12+c*.24)+dr)%(W-L)+L,h=zb-zt,w=Math.max(30,Math.min(W*.16,h*.9+20));g.fillStyle='#fff';
-    for(let i=0;i<9;i++){const f=i/8;puff(cx+(rnd(c*9+i)-.5)*w*.9,Math.min(zb-w*.22,zb-f*h*.85-6),w*.28*(1-f*.4),f<.2?'#e3e8ef':'#fff')}
-    if(h>2500/ZM*(H-26))rain(cx-w*.3,cx+w*.3,zb,'rgba(80,110,160,.6)',14)}}
-  if(id==='cb'){const cx=W*.42,w=W*.2;rain(cx-w*.5,cx+w*.5,zb,'rgba(70,90,130,.75)',60);
-   g.fillStyle='#f0f2f5';g.beginPath();g.moveTo(cx-w*.9,zt+6);g.quadraticCurveTo(cx,zt-14,cx+w*1.6,zt+4);g.lineTo(cx+w*.4,zt+26);g.lineTo(cx-w*.5,zt+26);g.fill();
-   for(let i=0;i<22;i++){const f=i/21;puff(cx+(rnd(i)-.5)*w*.8,zb-f*(zb-zt-20)-10,w*.33*(1-f*.3),f<.25?'#9aa5b3':'#f4f6f9')}
-   if(Math.floor(t*1.3)%4===0){g.strokeStyle='#fff7a0';g.lineWidth=2.5;g.beginPath();let x=cx+w*.1,y=zb+4;g.moveTo(x,y);while(y<Y(0)){x+=(rnd(y)-.5)*22;y+=16;g.lineTo(x,y)}g.stroke()}}
-  if(id==='sc'){for(let i=0;i<14;i++){const x=((i*W/12+dr)%(W+60))-30;g.fillStyle=i%2?'#c9d1db':'#b4bfcc';g.beginPath();g.ellipse(x,(zb+zt)/2,W/15,Math.max(10,(zb-zt)/2+6),0,0,7);g.fill()}}
-  if(id==='st'){g.fillStyle='rgba(170,180,192,.96)';g.fillRect(0,zt,W,zb-zt+4);rain(0,W,zb,'rgba(120,135,160,.6)',60,v.T<0)}
-  if(id==='ns'){const gr=g.createLinearGradient(0,zt,0,zb);gr.addColorStop(0,'#aab3bf');gr.addColorStop(1,'#5d6878');g.fillStyle=gr;g.fillRect(0,zt,W,zb-zt);rain(0,W,zb,'rgba(60,80,120,.7)',90)}
-  if(id==='as'){g.fillStyle='rgba(170,185,205,.8)';g.fillRect(0,zt,W,zb-zt)}
-  if(id==='ac'){for(let r=0;r<3;r++)for(let i=0;i<16;i++){const x=((i*W/14+r*18+dr)%(W+40))-20;puff(x,zb-r*9,9+rnd(i+r)*5,r%2?'#f2f4f7':'#d9dfe7')}}
-  if(id==='cc'){g.fillStyle='rgba(255,255,255,.9)';for(let r=0;r<5;r++)for(let i=0;i<46;i++){const x=((i*W/44+r*6+dr*.5)%W);g.beginPath();g.arc(x,zb-r*5,2.5,0,7);g.fill()}}
-  if(id==='cs'){g.fillStyle='rgba(255,255,255,.35)';g.fillRect(0,zt,W,zb-zt)}
-  if(id==='ci'){g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=2;for(let i=0;i<9;i++){const x=((W*rnd(i)*1.2+dr*.6)%(W+80))-40,y=zt+rnd(i+3)*(zb-zt);g.beginPath();g.moveTo(x,y);g.bezierCurveTo(x+30,y-12,x+60,y-14,x+90,y-30);g.stroke();g.beginPath();g.moveTo(x+10,y+4);g.lineTo(x+4,y+22);g.stroke()}}
-  if(v.mech==='warm'){g.strokeStyle='#d62b1f';g.lineWidth=3;g.beginPath();g.moveTo(W*.02,Y(0));g.quadraticCurveTo(W*.6,Y(1500),W,Y(10000));g.stroke();g.fillStyle='#fff';g.fillText('поверхность тёплого фронта',W*.45,Y(2800))}}
+   else if(v.RH>=95){g='st';sp=v.wind>=8?'fra':'neb';ft='pra';zb=Math.max(60,lcl+v.wind*25);zt=zb+400}else{g='sc';sp='str';va='opa';zb=Math.max(300,lcl);zt=zb+600}}
+  return{g,sp,va,ft,zb,zt,note}},
+ calc(v){let s;
+  if(v.mode==='grow')s=this.grow(v);else{this.fix(v);const G=CLG[v.g];s={g:v.g,sp:v.sp,va:v.va,ft:v.ft,zb:G.zb,zt:G.zt};
+   if(v.g==='cu')s.zt={hum:1600,med:2600,con:6500,fra:1500}[v.sp]||2400;if(v.g==='cu'&&v.sp==='fra')s.zb=700;
+   if(v.g==='cb'&&v.sp==='cal')s.zt=9000}
+  if(!s.g)return{name:'Облаков нет',lat:'',text:s.note,facts:[],found:[],m:{s,v}};
+  const G=CLG[s.g],T=CLT.find(t=>t.id===s.g),found=[s.g];if(s.sp)found.push(s.sp);if(s.va)found.push(s.va);if(s.ft)found.push(s.ft);
+  if(this.focus&&found.includes(this.focus))found.sort((a,b)=>(b===this.focus)-(a===this.focus));
+  const latn=G.spc?G.lat:[G.lat,s.sp&&SPL[s.sp],s.va&&VAL[s.va]].filter(Boolean).join(' ')+(s.ft?' · '+FTL[s.ft]:'');
+  const name=G.n+(s.sp?' '+SPN[s.sp].toLowerCase():'')+(s.va?', '+VAN[s.va].toLowerCase():'');
+  const km=z=>z<1000?f0(z)+' м':(z/1000).toFixed(1).replace('.',',')+' км';
+  const facts=[['Ярус',G.tier]];
+  if(!G.spc)facts.push(['Основание',km(s.zb)],['Верхняя граница',km(s.zt)]);else facts.push(['Высота',s.g==='noct'?'около 82 км':s.g==='nacr'?'20–30 км':km(s.zb)+'–'+km(s.zt)]);
+  const pr={cu:s.sp==='con'||s.ft==='pra'?'кратковременный ливень':'нет',cb:'ливень, гроза, град',sc:s.ft==='pra'?'слабый дождь или снег':'редко, слабые',st:'морось, мелкий снег',ns:'обложной дождь, снег',as:s.ft==='pra'?'слабый дождь или снег':'слабые, часто не долетают',ac:s.ft==='vir'?'полосы падения, не долетают':'нет',cc:'нет',cs:'нет',ci:'нет',pyro:'иногда ливень и молнии',cont:'нет',nacr:'нет',noct:'нет'}[s.g];
+  facts.push(['Осадки',pr],['Состав',s.zb>=6500||G.spc&&s.g!=='pyro'?'ледяные кристаллы':s.zt>=6500?'капли внизу, лёд вверху':'капли воды']);
+  if(G.ab)facts.push(['Сокращение',G.ab]);
+  const first=c=>c.split('. ')[0].replace(/\.$/,'')+'.';let text=first(T.c);const more=found.filter(i=>i!==s.g).map(i=>CLT.find(t=>t.id===i)).filter(Boolean);
+  if(more.length)text+=' '+more.map(t=>t.n+': '+first(t.c).replace(/^./,c=>c.toLowerCase())).join(' ');
+  if(v.mode==='grow'&&s.note)text+=' '+s.note;
+  return{name,lat:latn,text,facts,found,m:{s,v}}},
+ sheet(id,R){const t=CLT.find(x=>x.id===id);if(!t)return null;const s=R&&R.m.s;let html=`<p><b>Условия:</b> ${t.u}</p>`;
+  if(s&&id===s.g){const ex=[s.sp,s.va,s.ft].filter(Boolean).map(i=>CLT.find(x=>x.id===i));if(ex.length)html+=ex.map(x=>`<p><b>${x.grp==='Виды'?'Вид':x.grp==='Разновидности'?'Разновидность':'Особенность'}: ${x.n.toLowerCase()}.</b> ${x.c}</p>`).join('')}
+  return{title:t.n,sub:t.lat,text:t.c,html,key:'oblaka:'+id}},
+ draw(g,W,H,R,t){const s=R.m.s,d=g.getTransform().a||1,key=JSON.stringify([s,W,H,d]);
+  if(!CC.c)CC.c=document.createElement('canvas');
+  if(CC.key!==key){const c=CC.c;c.width=Math.round(W*d);c.height=Math.round(H*d);const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);Object.defineProperty(c,'clientWidth',{value:W,configurable:true});CANIM={};CC.hot=[];cloudScene(x,W,H,s,0,false,CC.hot);CC.anim=CANIM;CC.key=key}
+  g.save();g.setTransform(1,0,0,1,0,0);g.drawImage(CC.c,0,0);g.restore();HOT.push(...CC.hot);
+  const A=CC.anim;if(t&&A.rain){const r=A.rain;g.strokeStyle='rgba(225,232,242,.55)';g.lineWidth=1.1;for(let i=0;i<70;i++){const x=r.x0+rnd(i)*(r.x1-r.x0),y=r.yb+((rnd(i+1)*600+t*240)%Math.max(1,r.gy-r.yb));g.beginPath();g.moveTo(x,y);g.lineTo(x-1.5,y+8);g.stroke()}}
+  if(t&&A.bolt&&Math.floor(t*1.3)%4===0){const b=A.bolt;g.strokeStyle='#fff7c0';g.lineWidth=2.5;g.beginPath();let x=b.x,y=b.yb+4;g.moveTo(x,y);while(y<b.gy){x+=(rnd(y)-.5)*22;y+=16;g.lineTo(x,y)}g.stroke()}}
 };
+
+// ---------- рисование облаков ----------
+let CW=null,CANIM={};const CC={};
+function cwork(g){const cw=g.canvas.width,ch=g.canvas.height;if(!CW)CW=document.createElement('canvas');if(CW.width!==cw||CW.height!==ch){CW.width=cw;CW.height=ch}
+ const x=CW.getContext('2d');x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='source-over';x.globalAlpha=1;x.shadowBlur=0;x.filter='none';x.clearRect(0,0,cw,ch);x.setTransform(g.getTransform());return x}
+function cflush(g,a=1){g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=a;g.drawImage(CW,0,0);g.restore()}
+const rgba=(c,a)=>`rgba(${c},${a})`;
+// Объёмное облако из «пузырей»: общий силуэт, освещение сверху, тени между куполами, плоское основание
+function mass(g,L,o={}){if(!L.length)return;const x=cwork(g),hard=o.hard??.7,inv=o.inv?-1:1;
+ for(const p of L){const e=p.e||1;x.save();x.translate(p.x,p.y);x.scale(e,1);const gr=x.createRadialGradient(0,0,p.r*hard,0,0,p.r);gr.addColorStop(0,'#fff');gr.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=gr;x.beginPath();x.arc(0,0,p.r,0,7);x.fill();x.restore()}
+ if(o.base!=null){x.globalCompositeOperation='destination-out';const e=o.be??3,gr=x.createLinearGradient(0,o.base-e,0,o.base+e);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'#000');x.fillStyle=gr;x.fillRect(-9e3,o.base-e,2e4,2e4)}
+ if(o.cut){x.globalCompositeOperation='destination-out';o.cut(x)}
+ x.globalCompositeOperation='source-atop';
+ let tp=o.top,bt=o.bot;if(tp==null){tp=Math.min(...L.map(p=>p.y-p.r));bt=Math.max(...L.map(p=>p.y+p.r))}
+ const c=o.c||['#ffffff','#eef2f6','#97a3b4'],gr=x.createLinearGradient(0,tp,0,Math.max(bt,tp+1));gr.addColorStop(0,c[0]);gr.addColorStop(.55,c[1]);gr.addColorStop(1,c[2]);x.fillStyle=gr;x.fillRect(-9e3,-9e3,2e4,2e4);
+ const sh0=o.sh??.3,hl0=o.hl??.75,sc=o.shc||'62,74,96',S=[...L].sort((a,b)=>inv*(b.y-a.y)),span=Math.max(1,bt-tp);
+ for(const p of S){const e=p.e||1,fz=Math.min(1,Math.max(0,(p.y-tp)/span)),up=inv>0?1-fz:fz,hl=hl0*(.35+.65*up),sh=sh0*(.6+.6*(1-up));x.save();x.translate(p.x,p.y);x.scale(e,1);
+  let q=x.createRadialGradient(p.r*.3,p.r*.38*inv,0,p.r*.3,p.r*.38*inv,p.r*1.05);q.addColorStop(0,rgba(sc,sh));q.addColorStop(1,rgba(sc,0));x.fillStyle=q;x.beginPath();x.arc(p.r*.3,p.r*.38*inv,p.r*1.05,0,7);x.fill();
+  q=x.createRadialGradient(-p.r*.28,-p.r*.36*inv,0,-p.r*.28,-p.r*.36*inv,p.r*.85);q.addColorStop(0,`rgba(255,255,255,${hl})`);q.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=q;x.beginPath();x.arc(-p.r*.28,-p.r*.36*inv,p.r*.85,0,7);x.fill();x.restore()}
+ x.globalCompositeOperation='source-over';cflush(g,o.alpha??1)}
+// Слой облаков с неровными краями и текстурой
+function sheetL(g,W,yt,yb,o={}){const x=cwork(g),n=48,th=Math.max(4,yb-yt),amp=o.amp??th*.18,sd=o.seed||1,x0=o.x0??-20,x1=o.x1??W+20;
+ x.shadowColor='#fff';x.shadowBlur=(o.blur??Math.min(18,th*.4))*(g.getTransform().a||1);x.fillStyle='#fff';x.beginPath();
+ for(let i=0;i<=n;i++){const px=x0+(x1-x0)*i/n,y=yt+amp*(Math.sin(i*.8+sd)*.5+(rnd(i+sd)-.5)*.9+(o.topw?Math.sin(i*o.topw):0));i?x.lineTo(px,y):x.moveTo(px,y)}
+ for(let i=n;i>=0;i--){const px=x0+(x1-x0)*i/n,y=yb+(o.bamp??amp)*(Math.sin(i*1.1+sd*2)*.5+(rnd(i+sd+50)-.5)*(o.ragged?2.4:.8))+(o.bw?o.bw(px):0);x.lineTo(px,y)}
+ x.closePath();x.fill();x.shadowBlur=0;
+ if(o.holes)for(const h of o.holes){x.globalCompositeOperation='destination-out';const gr=x.createRadialGradient(h.x,h.y,h.r*.5,h.x,h.y,h.r);gr.addColorStop(0,'#000');gr.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=gr;x.save();x.translate(h.x,h.y);x.scale(h.e||1,1);x.translate(-h.x,-h.y);x.beginPath();x.arc(h.x,h.y,h.r,0,7);x.fill();x.restore()}
+ x.globalCompositeOperation='source-atop';
+ const c=o.c||['#e8edf3','#c9d2dd','#a4afbd'],gr=x.createLinearGradient(0,yt-amp,0,yb+amp);gr.addColorStop(0,c[0]);gr.addColorStop(.5,c[1]);gr.addColorStop(1,c[2]);x.fillStyle=gr;x.fillRect(-9e3,-9e3,2e4,2e4);
+ const tex=o.tex??70;for(let i=0;i<tex;i++){const px=x0+rnd(i*3+sd)*(x1-x0),py=yt+rnd(i*7+sd)*th,rx=(x1-x0)*(.03+rnd(i+sd*5)*.07),ry=Math.min(th*(.1+rnd(i*5+sd)*.25),rx*.3),lt=rnd(i*11+sd)>.5;
+  x.fillStyle=lt?`rgba(255,255,255,${o.tl??.12})`:`rgba(70,84,104,${o.td??.1})`;x.beginPath();x.ellipse(px,py,rx,ry,0,0,7);x.fill()}
+ if(o.after)o.after(x);
+ x.globalCompositeOperation='source-over';cflush(g,o.alpha??1)}
+// Волокна перистых облаков
+function fibers(g,pts,o={}){const w=o.w||1.2,n=o.n||6,sp=o.sp||2.2;g.save();g.lineCap='round';g.lineJoin='round';g.shadowColor='rgba(255,255,255,.8)';g.shadowBlur=(o.blur??4)*(g.getTransform().a||1);
+ for(let k=0;k<n;k++){const off=(k-(n-1)/2)*sp,a=(o.a??.55)*(1-Math.abs(off)/(n*sp)*1.2);g.strokeStyle=`rgba(255,255,255,${Math.max(.08,a)})`;g.lineWidth=w*(1-k/n*.4);g.beginPath();
+  pts.forEach(([px,py],i)=>{const j=(rnd(i*13+k*7+(o.sd||0))-.5)*sp*.6;const yy=py+off+j;i?g.lineTo(px,yy):g.moveTo(px,yy)});g.stroke()}
+ g.restore()}
+const bez=(x0,y0,cx,cy,x1,y1,n=24)=>{const r=[];for(let i=0;i<=n;i++){const f=i/n,a=(1-f)*(1-f),b=2*(1-f)*f,c=f*f;r.push([a*x0+b*cx+c*x1,a*y0+b*cy+c*y1])}return r};
+// кучевой купол: список пузырей
+function cuL(cx,yb,w,h,sd,flat){const L=[],rows=Math.max(2,Math.round(h/(w*.2)));
+ for(let r=0;r<=rows;r++){const f=r/rows,rw=w*(1-f*.5)*(flat?1:.95),n=Math.max(1,Math.round(rw/(w*.2))),rr=w*(flat?.13:.17)*(1-f*.3);
+  for(let i=0;i<n;i++){const x=cx-rw/2+(i+.5)*rw/n+(rnd(sd+r*17+i)-.5)*rr*.7,y=yb-rr*.75-f*(h-rr*1.6)+(rnd(sd+r*31+i*3)-.5)*rr*.4;L.push({x,y,r:rr*(.8+rnd(sd+i*7+r)*.45)})}}
+ const top=yb-h;for(let i=0;i<3;i++)L.push({x:cx+(rnd(sd+90+i)-.5)*w*.35,y:top+w*.12+rnd(sd+95+i)*w*.06,r:w*.13*(.8+rnd(sd+99+i)*.4)});return L}
+function rainShaft(g,x0,x1,y0,y1,c='70,85,110',a=.45,fade=false){const gr=g.createLinearGradient(0,y0,0,y1);gr.addColorStop(0,rgba(c,a));gr.addColorStop(1,rgba(c,fade?0:a*.7));g.fillStyle=gr;g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y0);g.lineTo(x1-(x1-x0)*.08,y1);g.lineTo(x0-(x1-x0)*.12,y1);g.closePath();g.fill()}
+function virga(g,x0,x1,y0,len,n,sd,c='255,255,255',a=.45){g.save();g.lineCap='round';for(let i=0;i<n;i++){const x=x0+(x1-x0)*rnd(sd+i),l=len*(.55+rnd(sd+i*3)*.45),gr=g.createLinearGradient(0,y0,0,y0+l);gr.addColorStop(0,rgba(c,a));gr.addColorStop(1,rgba(c,0));g.strokeStyle=gr;g.lineWidth=Math.max(1.5,(x1-x0)/n*.7);g.beginPath();g.moveTo(x,y0);g.quadraticCurveTo(x-l*.05,y0+l*.6,x-l*.3,y0+l);g.stroke()}g.restore()}
+const lens=(g,x,y,rx,ry,c1='#ffffff',c2='#c3ccd8')=>{const gr=g.createLinearGradient(0,y-ry,0,y+ry);gr.addColorStop(0,c1);gr.addColorStop(.6,c1);gr.addColorStop(1,c2);g.fillStyle=gr;g.save();g.shadowColor='rgba(255,255,255,.6)';g.shadowBlur=4*(g.getTransform().a||1);g.beginPath();g.ellipse(x,y,rx,ry,0,0,7);g.fill();g.restore()};
+// поле элементов (Ac, Sc, Cc): ряды «барашков» с перспективой
+function field(g,W,yt,yb,o){const L=[],rows=o.rows||4,sd=o.sd||1;
+ for(let r=0;r<rows;r++){const f=r/(rows-1||1),y=yb-(yb-yt)*f,sz=o.size*(1-f*.45),gap=o.gap??1.25,n=Math.ceil(W/(sz*2*gap))+2;
+  for(let i=0;i<n;i++){let x=(i+(r%2)*.5)*sz*2*gap-sz+(rnd(sd+r*41+i)-.5)*sz*.6;if(o.skip&&o.skip(x,y))continue;
+   if(o.und){const k=Math.floor(i/3);if(k%2)continue}
+   L.push({x,y:y+(rnd(sd+r*13+i)-.5)*sz*.4,r:sz*(.75+rnd(sd+i*5+r)*.4),e:o.e||1.35});
+   if(o.dbl)L.push({x:x+sz*.6,y:y-sz*.3,r:sz*.6,e:o.e||1.35})}}
+ mass(g,L,{c:o.c,hard:o.hard??.7,sh:o.sh??.35,hl:o.hl??.6,shc:o.shc,alpha:o.alpha,top:yt-o.size,bot:yb+o.size});return L}
+
+// Сцена целиком: небо, земля, облако, осадки. box — по высотам или (для миниатюр) по фиксированным долям кадра
+function cloudScene(g,W,H,s,t,thumb,HT){const G=s.g&&CLG[s.g],hot=(id,o)=>{if(HT)HT.push(Object.assign({id},o))};
+ const L=thumb?0:44,fr=z=>z<=2000?.3*z/2000:.3+.7*(z-2000)/11000,Y=z=>H-16-fr(z)*(H-26),gy=thumb?H*.9:Y(0),u=W/100;
+ const spc=G&&G.spc,night=s.g==='noct',tw=s.g==='nacr';
+ const dark=s.g==='ns'||s.g==='cb'||(s.g==='as'&&s.va==='opa')||(s.g==='st')||(s.g==='sc'&&s.va==='opa');
+ const sky=g.createLinearGradient(0,0,0,gy);
+ if(night){sky.addColorStop(0,'#050b1e');sky.addColorStop(.7,'#0f2346');sky.addColorStop(1,'#2a3f63')}
+ else if(tw){sky.addColorStop(0,'#14234a');sky.addColorStop(.55,'#4a5f93');sky.addColorStop(.85,'#d58a6a');sky.addColorStop(1,'#f2b277')}
+ else if(dark){sky.addColorStop(0,'#5d6b7d');sky.addColorStop(1,'#a9b4c0')}else{sky.addColorStop(0,'#2267b8');sky.addColorStop(.6,'#5d9ad8');sky.addColorStop(1,'#bfdcf3')}
+ g.fillStyle=sky;g.fillRect(0,0,W,H);
+ if(night){g.fillStyle='rgba(255,255,255,.8)';for(let i=0;i<70;i++)g.fillRect(rnd(i)*W,rnd(i+40)*gy*.6,1.2,1.2)}
+ // солнце
+ const sx=W*.8,sy=thumb?H*.2:Y(11000);let sunA=1;
+ if(s.g==='as')sunA=s.va==='opa'?0:.55;if(s.g==='ns'||s.g==='cb'||s.g==='st'&&s.va!=='tra'||s.g==='sc'&&s.va==='opa')sunA=0;if(spc&&s.g!=='pyro'&&s.g!=='cont')sunA=0;
+ if(sunA){const r=thumb?W*.07:Math.max(14,u*2.2),gl=g.createRadialGradient(sx,sy,0,sx,sy,r*4);gl.addColorStop(0,`rgba(255,250,220,${.7*sunA})`);gl.addColorStop(1,'rgba(255,250,220,0)');g.fillStyle=gl;g.beginPath();g.arc(sx,sy,r*4,0,7);g.fill();g.fillStyle=`rgba(255,244,200,${sunA})`;g.beginPath();g.arc(sx,sy,r,0,7);g.fill()}
+ // ярусы и шкала
+ if(!thumb&&!spc){g.font='600 12px "Golos Text",sans-serif';g.textAlign='left';g.textBaseline='alphabetic';
+  for(const z of[2000,6000]){g.strokeStyle='rgba(255,255,255,.3)';g.setLineDash([5,5]);g.lineWidth=1;g.beginPath();g.moveTo(L,Y(z));g.lineTo(W,Y(z));g.stroke();g.setLineDash([])}
+  g.fillStyle='rgba(255,255,255,.9)';for(let z=0;z<=12;z+=2)g.fillText(z+' км',6,Y(z*1000)+4)}
+ // земля: дальние холмы и телебашня (их прячут слоистые)
+ const grd=g.createLinearGradient(0,gy-H*.06,0,H);grd.addColorStop(0,night||tw?'#1c2a22':'#5b8a48');grd.addColorStop(1,night||tw?'#0d1510':'#3d6532');
+ g.fillStyle=night||tw?'#24342c':'#6f9a5a';g.beginPath();g.moveTo(0,gy);for(let i=0;i<=40;i++){const x=i/40*W;g.lineTo(x,gy-H*.025-Math.sin(i*.5)*H*.012-(i>24&&i<34?Math.sin((i-24)/10*Math.PI)*H*.05:0))}g.lineTo(W,gy);g.fill();
+ g.fillStyle=grd;g.fillRect(0,gy,W,H-gy);
+ if(!thumb){const tx=W*.18;g.strokeStyle=night||tw?'#141c18':'#5b6470';g.lineWidth=2;g.beginPath();g.moveTo(tx-6,gy);g.lineTo(tx,gy-Math.min(H*.2,(gy-Y(450))));g.lineTo(tx+6,gy);g.stroke();g.beginPath();g.moveTo(tx,gy);g.lineTo(tx,gy-Math.min(H*.2,gy-Y(450))-8);g.stroke()}
+ if(!G)return;
+ const B=thumb?{ci:[.18,.42],cc:[.25,.4],cs:[.12,.5],ac:[.3,.52],as:[.2,.55],ns:[.1,.75],sc:[.35,.6],st:[.45,.68],cu:[s.sp==='con'?.2:s.sp==='hum'?.5:.38,.72],cb:[.06,.72],pyro:[.1,.6],cont:[.2,.35],nacr:[.3,.5],noct:[.55,.7]}[s.g].map(f=>f*H):null;
+ const SP={nacr:[.3,.46],noct:[.62,.74]}[s.g];let yt=thumb?B[0]:SP?SP[0]*H:Y(s.zt),yb=thumb?B[1]:SP?SP[1]*H:Y(s.zb);const mth=thumb?6:(['ac','cc','sc'].includes(s.g)?H*.08:H*.035);if(yb-yt<mth){const m=(yt+yb)/2;yt=m-mth/2;yb=m+mth/2}
+ const th=yb-yt,ft=s.ft,va=s.va,sp=s.sp;const sd=7;
+ const mode=s.g;
+ const addHot=(x0,y0,x1,y1)=>hot(s.g,{x:x0,y:y0,w:x1-x0,h:y1-y0});
+ if(mode==='cu'){const n=thumb?(sp==='con'?1:2):sp==='con'?2:sp==='hum'?5:4;
+  const hh=thumb?th:(sp==='fra'?th:Math.max(th,H*.05));
+  for(let c=0;c<n;c++){let cx=n===1?W*.5:W*((n===2?.28:.12)+c*((n===2?.44:.76)/(n-1||1)))+(rnd(c+3)-.5)*W*.04;let w=sp==='hum'?W*.15:sp==='med'?W*.15:sp==='con'?W*.22:W*.1;if(thumb)w*=n===1?2.1:1.6;
+   if(va==='rad'){const f=c/(n-1||1);w*=1-f*.5;cx=W*(.1+f*.7)}
+   let ycb=yb;if(va==='rad')ycb=yb-(c/(n-1||1))*th*.0;
+   let h=sp==='hum'?w*.38:sp==='med'?w*.85:sp==='con'?Math.max(hh,w*1.8):w*.4;if(!thumb&&sp==='con')h=hh;if(thumb&&sp!=='con')h=Math.min(h,th*1.4);
+   if(sp==='fra'){const Lf=[];for(let i=0;i<9;i++)Lf.push({x:cx+(rnd(c*9+i)-.5)*w,y:ycb-h*.5+(rnd(c*5+i)-.5)*h*.6,r:w*.12*(.6+rnd(i+c)*.6),e:1.6});mass(g,Lf,{hard:.25,c:['#f4f6f9','#d9dfe6','#aeb8c5'],sh:.25});addHot(cx-w*.7,ycb-h,cx+w*.7,ycb+4);continue}
+   const Lc=cuL(cx,ycb,w,h,sd+c*50,sp==='hum');mass(g,Lc,{base:ycb,be:1.5,top:ycb-h,bot:ycb,c:['#ffffff','#eef2f6',sp==='con'?'#6f7b8d':'#8e9aab'],sh:.34,hl:.85,hard:.86});addHot(cx-w*.6,ycb-h,cx+w*.6,ycb+4);
+   if(c===(n>1?1:0)){
+    if(ft==='pil'){const py=ycb-h-Math.max(6,u*1.6);lens(g,cx,py,w*.42,Math.max(3,u*.9),'#f9fbfd','#cdd6e1');hot('pil',{cx,cy:py,rx:w*.5,ry:14})}
+    if(ft==='vel'){const vy=ycb-h*.6;g.fillStyle='rgba(235,240,246,.75)';g.beginPath();g.ellipse(W*.5,vy,W*.55,Math.max(3,th*.05),0,0,7);g.fill();hot('vel',{x:0,y:vy-14,w:W,h:28})}
+    if(ft==='pra'||ft==='vir'){rainShaft(g,cx-w*.25,cx+w*.2,ycb,ft==='pra'?gy:ycb+(gy-ycb)*.5,'90,105,130',.4,ft==='vir');hot(ft,{x:cx-w*.3,y:ycb,w:w*.55,h:(gy-ycb)*.6})}
+    if(ft==='pan'){const Lp=[];for(let i=0;i<7;i++)Lp.push({x:cx+(rnd(i+70)-.5)*w*1.2,y:ycb+u*2+rnd(i+71)*u*2,r:w*.1,e:1.8});mass(g,Lp,{hard:.2,c:['#9aa4b2','#7f8a99','#6c7787'],sh:.2,hl:.2});hot('pan',{x:cx-w*.8,y:ycb,w:w*1.6,h:u*6})}
+    if(ft==='arc'){arcus(g,cx+w*.3,ycb,w*.9,(gy-ycb)*.5);hot('arc',{x:cx,y:ycb-4,w:w*1.3,h:(gy-ycb)*.55})}
+    if(ft==='tub'){tuba(g,cx,ycb,(gy-ycb)*.5,u);hot('tub',{x:cx-u*3,y:ycb,w:u*6,h:(gy-ycb)*.55})}
+    if(ft==='flu'){fluctus(g,cx-w*.6,cx+w*.6,ycb-h+u,u*1.2,4,'#f6f8fb');hot('flu',{x:cx-w*.6,y:ycb-h-u*3,w:w*1.2,h:u*5})}}}}
+ else if(mode==='cb'){const cx=W*(thumb?.42:.4),w=W*(thumb?.5:.3),top=yt,h=yb-top,calv=sp==='cal';
+  if(ft==='flm'){sheetL(g,W,yb-u*2.2,yb,{x0:cx+w*.3,x1:W+20,c:['#c1c9d3','#9ea8b6','#7f8a99'],ragged:1,amp:u*.8,tex:20});hot('flm',{x:cx+w*.4,y:yb-u*4,w:W-cx-w*.4,h:u*5})}
+  if(!calv){const inc=ft==='inc'||ft==='mam',ax0=cx-w*(inc?.75:.4),ax1=inc?Math.min(W+30,cx+w*2.2):cx+w*.5,ay=top+u*.4,thk=inc?Math.max(u*4.5,h*.12):Math.max(u*3,h*.08);
+   if(ft==='mam'){const L=[],n=thumb?6:13;for(let i=0;i<n;i++){const f=i/(n-1),x=cx+w*.45+(ax1-u*5-cx-w*.45)*f,y=ay+thk*(.8-.55*f),r=Math.max(3,u*(2.3-f*1.1));L.push({x,y:y+r*.5,r:r*1.3},{x:x+r*.9,y:y+r*.8,r:r*1.1})}
+    mass(g,L,{inv:1,c:['#6f7a8b','#9aa5b3','#d8cfc8'],sh:.35,hl:.6,hard:.75});hot('mam',{x:cx+w*.4,y:ay,w:ax1-cx-w*.4,h:thk+u*4})}
+   g.save();g.shadowColor='rgba(240,244,248,.8)';g.shadowBlur=6*(g.getTransform().a||1);const gr=g.createLinearGradient(0,ay,0,ay+thk);gr.addColorStop(0,'#fbfcfd');gr.addColorStop(.6,'#dfe5ec');gr.addColorStop(1,'#9ba6b5');g.fillStyle=gr;g.beginPath();g.moveTo(ax0,ay+thk*.6);
+   g.quadraticCurveTo(ax0+(cx-ax0)*.2,ay,cx,ay-u*.3);g.lineTo(ax1,ay+u*.2);g.quadraticCurveTo(ax1+u*1.5,ay+u*.9,ax1-u*.5,ay+u*1.8);g.quadraticCurveTo(cx+w*.8,ay+thk*.55,cx+w*.3,ay+thk);g.lineTo(cx-w*.3,ay+thk);g.closePath();g.fill();g.restore();
+   if(!thumb)for(let i=0;i<6;i++){const y=ay+u*.6+i*thk*.12;fibers(g,[[cx,y],[ax1-u*(2+i),y+i*u*.15]],{a:.25,n:2,sp:u*.4,w:Math.max(.8,u*.25),sd:i})}
+   if(inc)hot('inc',{x:ax0,y:ay-u*2,w:ax1-ax0,h:thk+u*3})}
+  const Lt=[];const rows=thumb?14:28;for(let i=0;i<rows;i++){const f=i/(rows-1),rw=w*(1-f*.42),k=thumb?3:5;for(let j=0;j<k;j++){const jx=(j+.5)/k-.5;Lt.push({x:cx+jx*rw+(rnd(i*5+j)-.5)*rw*.12,y:yb-u*1.5-f*(h-u*(calv?6:7))-Math.abs(jx)*-u*2,r:rw*.2*(.8+rnd(i+j*7)*.4)})}}
+  for(let i=0;i<5;i++)Lt.push({x:cx+(i-2)*w*.12,y:top+u*(calv?3.5:4.5)+rnd(i)*u,r:w*(calv?.13:.1)});
+  mass(g,Lt,{base:yb,be:2,top,bot:yb,c:['#ffffff','#e3e8ee','#5f6a7a'],sh:.4,hl:calv?.8:.65,hard:calv?.8:.9,shc:'50,60,78'});addHot(cx-w*.6,top,cx+w*.6,yb);
+  if(ft==='mam'){const my=top+th*.1+u*4,Lm=[];for(let i=0;i<14;i++)Lm.push({x:cx+w*.5+i*u*2.6,y:my+(i%2)*u*.6,r:u*1.7});mass(g,Lm,{inv:1,c:['#7f8a9a','#a9b3c0','#e2d2c6'],sh:.35,hl:.55,hard:.6});hot('mam',{x:cx+w*.4,y:my-u*3,w:u*40,h:u*6})}
+  // осадки
+  const rx0=cx-w*.35,rx1=cx+w*.15;
+  if(ft!=='vir'){rainShaft(g,rx0,rx1,yb,gy,'60,72,92',ft==='pra'?.55:.42);if(ft==='pra')hot('pra',{x:rx0,y:yb,w:rx1-rx0,h:gy-yb})}
+  else{virga(g,rx0,rx1,yb,(gy-yb)*.55,18,5,'90,105,130',.5);hot('vir',{x:rx0,y:yb,w:rx1-rx0,h:(gy-yb)*.6})}
+  if(ft==='pan'){const Lp=[];for(let i=0;i<8;i++)Lp.push({x:cx+(rnd(i+70)-.5)*w*1.1,y:yb+u*2+rnd(i+71)*u*2.2,r:u*2.4,e:1.8});mass(g,Lp,{hard:.2,c:['#8f99a7','#77828f','#66707d'],sh:.2,hl:.2});hot('pan',{x:cx-w*.6,y:yb,w:w*1.2,h:u*7})}
+  if(ft==='arc'){arcus(g,cx+w*.3,yb,w*1.1,(gy-yb)*.55);hot('arc',{x:cx+w*.2,y:yb-4,w:w*1.3,h:(gy-yb)*.6})}
+  if(ft==='mur'||ft==='cau'||ft==='tub'){const mx=cx+w*.3,mw=w*.36,md=ft==='mur'||ft==='cau'?(gy-yb)*.28:u*2;const Lw=[];for(let i=0;i<7;i++)for(let r=0;r<3;r++)Lw.push({x:mx+(i-3)*mw/7*(1-r*.12),y:yb+md*(r+.6)/3.4,r:mw*.11,e:1.1});mass(g,Lw,{hard:.8,top:yb,bot:yb+md,c:['#6c7787','#5d6878','#4d5767'],sh:.3,hl:.2});
+   if(ft==='mur')hot('mur',{x:mx-mw*.6,y:yb-4,w:mw*1.2,h:md+8});
+   if(ft==='cau'){sheetL(g,W,yb+md*.35,yb+md*.65,{x0:mx-mw*1.6,x1:mx-mw*.3,c:['#8a94a2','#7a8592','#6a7482'],ragged:1,amp:u*.5,tex:10});hot('cau',{x:mx-mw*1.4,y:yb-2,w:mw*1.4,h:u*4})}
+   if(ft==='tub'){tuba(g,mx,yb+md,(gy-yb)*.5,u);hot('tub',{x:mx-u*4,y:yb,w:u*8,h:(gy-yb)*.6})}}
+  if(ft==='pil'){const py=top-u*1.8;lens(g,cx,py,w*.38,Math.max(3,u*.9),'#f9fbfd','#cdd6e1');hot('pil',{cx,cy:py,rx:w*.45,ry:14})}
+  if(ft==='vel'){const vy=top+h*.35;g.fillStyle='rgba(230,236,243,.7)';g.beginPath();g.ellipse(cx,vy,w*1.3,Math.max(3,u*1),0,0,7);g.fill();hot('vel',{x:cx-w*1.3,y:vy-14,w:w*2.6,h:28})}
+  if(!thumb)CANIM.bolt={x:cx-w*.1,yb,gy}}
+ else if(mode==='ns'){sheetL(g,W,yt,yb,{c:['#aab3bf','#7d8797','#58626f'],amp:th*.06,tex:90,td:.1,tl:.08});addHot(0,yt,W,yb);
+  if(ft==='vir')virga(g,0,W,yb,(gy-yb)*.6,30,9,'80,92,110',.4);else rainShaft(g,-20,W+20,yb,gy,'60,72,92',.35);if(ft==='vir'||ft==='pra')hot(ft,{x:0,y:yb+u*3,w:W,h:(gy-yb)*.5});
+  if(ft==='pan'){const Lp=[];for(let i=0;i<12;i++)Lp.push({x:rnd(i+70)*W,y:yb+u*3+rnd(i+71)*u*3,r:u*3,e:2});mass(g,Lp,{hard:.15,c:['#7f8996','#6d7784','#5d6774'],sh:.15,hl:.15});hot('pan',{x:0,y:yb+u,w:W,h:u*8})}}
+ else if(mode==='as'){const op=va==='opa',tr=va==='tra';
+  if(va==='dup')sheetL(g,W,yt-th*.6,yt-th*.25,{c:['#d6dde6','#c2cbd6','#aeb9c6'],alpha:.7,amp:th*.05,seed:4,tex:30});
+  sheetL(g,W,yt,yb,{c:op?['#a8b2bf','#8c97a6','#6f7a8a']:['#cfd7e1','#b9c3cf','#a1acba'],alpha:tr?.72:op?1:.88,amp:th*.05,tex:va==='und'?0:60,tl:.1,td:.1,after:va==='und'?x=>{for(let i=0;i<18;i++){x.fillStyle=i%2?'rgba(255,255,255,.18)':'rgba(70,84,104,.16)';x.fillRect(i*W/18,yt-20,W/36,th+40)}}:va==='rad'?x=>{for(let i=0;i<9;i++){x.fillStyle=i%2?'rgba(255,255,255,.2)':'rgba(70,84,104,.14)';x.beginPath();x.moveTo(-50+i*W/7,yb+20);x.lineTo(W*.9,yt-20);x.lineTo(-50+(i+.6)*W/7,yb+20);x.fill()}}:null});addHot(0,yt,W,yb);
+  if(ft==='vir'||ft==='pra'){if(ft==='vir')virga(g,0,W,yb,(gy-yb)*.5,26,9,'120,135,155',.4);else rainShaft(g,-20,W+20,yb,gy,'80,92,110',.28);hot(ft,{x:0,y:yb+u*3,w:W,h:(gy-yb)*.5})}
+  if(ft==='pan'){const Lp=[];for(let i=0;i<10;i++)Lp.push({x:rnd(i+70)*W,y:yb+(gy-yb)*.45+rnd(i+71)*u*4,r:u*3,e:2});mass(g,Lp,{hard:.15,c:['#8a94a1','#77818e','#66707c'],sh:.15,hl:.15});hot('pan',{x:0,y:yb+(gy-yb)*.4,w:W,h:u*9})}
+  if(ft==='mam'){mammaRow(g,0,W,yb,u,['#8e99a8','#b4bdc8','#dce2e8']);hot('mam',{x:0,y:yb-4,w:W,h:u*5})}}
+ else if(mode==='st'){const fr=sp==='fra';
+  if(fr){const Lf=[];for(let i=0;i<14;i++)Lf.push({x:rnd(i+20)*W,y:(yt+yb)/2+(rnd(i+21)-.5)*th,r:u*(2.5+rnd(i)*2),e:2.4});mass(g,Lf,{hard:.15,c:['#c9d0d9','#b0b9c5','#98a3b1'],sh:.15,hl:.3})}
+  else sheetL(g,W,yt,yb,{c:va==='opa'?['#a2acb8','#8e99a7','#7d8896']:['#c4ccd6','#b0bac6','#9ba6b4'],alpha:va==='tra'?.75:1,amp:th*.08,bamp:th*.12,tex:va==='und'?0:50,tl:.12,td:.1,after:va==='und'?x=>{for(let i=0;i<22;i++){x.fillStyle=i%2?'rgba(255,255,255,.18)':'rgba(70,84,104,.18)';x.fillRect(i*W/22,yt-20,W/44,th+40)}}:null});
+  addHot(0,yt,W,yb);
+  if(ft==='pra'){g.fillStyle='rgba(210,220,232,.85)';for(let i=0;i<120;i++){const x=rnd(i)*W,y=yb+((rnd(i+1)*500+t*30)%(gy-yb));g.fillRect(x,y,1.2,2.4)}hot('pra',{x:0,y:yb,w:W,h:gy-yb})}
+  if(ft==='flu'){fluctus(g,0,W,yt+2,u*1.3,7,'#c8d0da');hot('flu',{x:0,y:yt-u*4,w:W,h:u*5})}}
+ else if(mode==='cs'){const dup=va==='dup';
+  sheetL(g,W,yt,yb,{c:['#ffffff','#f3f6fa','#e3e9f0'],alpha:.42,amp:th*.05,blur:12,tex:20,tl:.1,td:.04,after:va==='und'?x=>{for(let i=0;i<20;i++){x.fillStyle=i%2?'rgba(255,255,255,.3)':'rgba(120,140,170,.1)';x.fillRect(i*W/20,yt-20,W/40,th+40)}}:null});
+  if(dup)sheetL(g,W,yt-th*.7,yt-th*.3,{c:['#ffffff','#f3f6fa','#e3e9f0'],alpha:.35,amp:th*.05,blur:10,tex:10,seed:3});
+  if(sp==='fib')for(let i=0;i<(thumb?4:9);i++){const y=yt+th*(.15+rnd(i+5)*.7),x0=rnd(i+9)*W*.6-W*.1;fibers(g,bez(x0,y,x0+W*.25,y-th*.12,x0+W*.55,y+th*.05,20),{a:.28,n:3,sp:u*.6,w:Math.max(.8,u*.3),sd:i})}
+  if(sunA){const hr=thumb?W*.2:Math.min(H*.16,u*11);const hg=g.createRadialGradient(sx,sy,hr*.9,sx,sy,hr*1.1);hg.addColorStop(0,'rgba(255,255,255,0)');hg.addColorStop(.45,'rgba(255,215,190,.45)');hg.addColorStop(.6,'rgba(230,240,255,.5)');hg.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=hg;g.beginPath();g.arc(sx,sy,hr*1.1,0,7);g.fill();hot('cs',{cx:sx,cy:sy,rx:hr*1.15,ry:hr*1.15})}
+  addHot(0,yt-th*.5,W,yb)}
+ else if(mode==='ci'){const n=thumb?4:9;const F=[];
+  for(let i=0;i<n;i++){const x=W*(.04+i/(n)*.85)+(rnd(i+3)-.5)*W*.05,y=yt+th*(.2+rnd(i*3)*.6),l=W*(thumb?.25:.17)*(.7+rnd(i+11)*.5);F.push([x,y,l])}
+  if(sp==='spi'){const Ls=[];for(let i=0;i<12;i++)Ls.push({x:W*(.25+rnd(i+30)*.45),y:yt+th*(.3+rnd(i+31)*.4),r:u*(4+rnd(i+32)*3),e:2});mass(g,Ls,{hard:.12,c:['#ffffff','#eef1f5','#c8d0da'],sh:.18,hl:.4,alpha:.92})}
+  if(va==='rad'){const vx=W*.92,vy=yb+th*.6;for(let i=0;i<7;i++){const x0=-W*.1+i*W*.12,y0=yt-th*.2+i*th*.05;fibers(g,bez(x0,y0,(x0+vx)/2,(y0+vy)/2-th*.1,vx,vy,24),{a:.4,n:5,sp:u*.7*(1-i*.05),w:Math.max(1,u*.35),sd:i})}}
+  else if(va==='ver'){const y0=(yt+yb)/2;const sp0=bez(W*.08,y0+th*.2,W*.5,y0-th*.3,W*.92,y0,30);fibers(g,sp0,{a:.55,n:4,sp:u*.5,w:Math.max(1,u*.35)});for(let i=2;i<28;i+=2){const[px,py]=sp0[i];fibers(g,[[px,py],[px-u*1.5,py-u*3.2]],{a:.4,n:2,sp:u*.3,w:Math.max(.8,u*.25),sd:i});fibers(g,[[px,py],[px-u*1.5,py+u*3.2]],{a:.4,n:2,sp:u*.3,w:Math.max(.8,u*.25),sd:i+1})}}
+  else if(va==='int'){for(let i=0;i<n;i++){const[x,y,l]=F[i];const pts=[];for(let k=0;k<=24;k++){const f=k/24;pts.push([x+l*f+Math.sin(f*9+i)*u*2.2,y+Math.cos(f*7+i*2)*u*2.6])}fibers(g,pts,{a:.45,n:3,sp:u*.5,w:Math.max(.8,u*.3),sd:i})}}
+  else if(sp==='unc'){for(let i=0;i<n;i++){const[x,y,l]=F[i];g.save();const hx=x+l,hy=y-u*2.4;const gl=g.createRadialGradient(hx,hy,0,hx,hy,u*1.8);gl.addColorStop(0,'rgba(255,255,255,.95)');gl.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gl;g.beginPath();g.arc(hx,hy,u*1.8,0,7);g.fill();g.restore();
+    fibers(g,bez(hx,hy,hx-u*.5,y+u*1.8,x,y+u*1.2,24),{a:.6,n:5,sp:u*.42,w:Math.max(1,u*.32),sd:i})}}
+  else if(sp==='cas'||sp==='flo'){for(let i=0;i<n;i++){const[x,y]=F[i];const Lt=[{x,y,r:u*1.6,e:1.2},{x:x+u*1.2,y:y-u*1.2,r:u*1.2},{x:x-u*1,y:y-u*.8,r:u}];if(sp==='cas')fibers(g,[[x-u*3,y+u*1.4],[x+u*3,y+u*1.4]],{a:.45,n:3,sp:u*.3,w:Math.max(1,u*.3)});
+    mass(g,Lt,{hard:.35,c:['#ffffff','#f4f6f9','#d4dbe4'],sh:.15,hl:.5});if(sp==='flo')virga(g,x-u*1.2,x+u*1.2,y+u*1.2,u*6,4,i*3,'255,255,255',.5)}}
+  else if(sp!=='spi'){for(let i=0;i<n;i++){const[x,y,l]=F[i];fibers(g,bez(x,y,x+l*.5,y-u*1.6,x+l,y+u*.8,24),{a:.55,n:5,sp:u*.42,w:Math.max(1,u*.32),sd:i})}}
+  if(va==='dup'){for(let i=0;i<5;i++){const x=W*(.1+i*.18),y=yt-th*.6;fibers(g,bez(x,y,x+W*.08,y-u,x+W*.16,y+u*.6,18),{a:.4,n:4,sp:u*.4,w:Math.max(1,u*.3),sd:i+40})}}
+  if(ft==='mam'){mammaRow(g,W*.25,W*.75,yb,u*.6,['#d5dce5','#e9edf2','#f6f8fa']);hot('mam',{x:W*.2,y:yb-4,w:W*.6,h:u*4})}
+  addHot(0,yt-th*.8,W,yb+th*.3)}
+ else if(mode==='cc'||mode==='ac'||mode==='sc'){
+  const P={cc:{size:Math.max(thumb?1.6:2.2,u*.6),c:['#ffffff','#f6f8fb','#dfe5ec'],sh:.12,hl:.4,rows:thumb?4:6},ac:{size:Math.max(thumb?3:5,u*1.7),c:['#ffffff','#eef2f6','#aeb8c5'],sh:.35,hl:.6,rows:thumb?3:4},sc:{size:Math.max(thumb?5:8,u*3.4),c:va==='opa'?['#c1c9d3','#a2acb9','#7c8796']:['#e6ebf1','#c7cfd9','#929eae'],sh:.4,hl:.5,rows:3}}[mode];
+  const sz=P.size;
+  if(sp==='len'){const n=thumb?1:3;for(let i=0;i<n;i++){const cx=W*(n===1?.5:.22+i*.3),cy=(yt+yb)/2+(i%2)*th*.2,rx=(mode==='sc'?W*.2:mode==='ac'?W*.14:W*.08)*(thumb?2:1),ry=Math.max(3,(mode==='sc'?u*3:mode==='ac'?u*1.6:u*.8)*(thumb?2:1));
+    const c2=mode==='sc'?'#8b96a6':'#a9b3c1';for(let k=0;k<(mode==='cc'?1:2);k++)lens(g,cx,cy-k*ry*1.15,rx*(1-k*.18),ry*.75,'#ffffff',c2);hot(s.g,{cx,cy,rx:rx+6,ry:ry*2+8});if(!thumb&&i===0)hot('len',{cx,cy,rx:rx+6,ry:ry*2+8})}}
+  else if(sp==='vol'){const cy=(yt+yb)/2,ry=Math.max(4,mode==='sc'?u*3.2:u*1.8),x0=W*.08,x1=W*.92;const gr=g.createLinearGradient(0,cy-ry,0,cy+ry);gr.addColorStop(0,'#f2f5f8');gr.addColorStop(.45,'#c8d0da');gr.addColorStop(1,'#7f8a9a');g.fillStyle=gr;g.save();g.shadowColor='rgba(255,255,255,.5)';g.shadowBlur=6*(g.getTransform().a||1);g.beginPath();g.roundRect(x0,cy-ry,x1-x0,ry*2,ry);g.fill();g.restore();
+   g.strokeStyle='rgba(255,255,255,.25)';g.lineWidth=1;for(let i=1;i<14;i++){const x=x0+(x1-x0)*i/14;g.beginPath();g.moveTo(x,cy-ry*.9);g.quadraticCurveTo(x+ry*.6,cy,x,cy+ry*.9);g.stroke()}hot(s.g,{x:x0,y:cy-ry,w:x1-x0,h:ry*2});hot('vol',{x:x0,y:cy-ry,w:x1-x0,h:ry*2})}
+  else if(sp==='cas'||sp==='flo'){const n=thumb?3:7;const base=yb;for(let i=0;i<n;i++){const cx=W*(.08+i*(.84/(n-1))),w=sz*3.2,h=sp==='cas'?sz*4:sz*2.2;const Lc=[];
+    if(sp==='cas'){for(let k=0;k<5;k++)Lc.push({x:cx-w*.55+k*w*.27,y:base-sz*.7,r:sz*.95,e:1.4});for(let k=0;k<5;k++)Lc.push({x:cx+(rnd(i+k)-.5)*sz*.5,y:base-sz*1.2-k*sz*.75,r:sz*(1.05-k*.1)});Lc.push({x:cx+sz*.5,y:base-sz*1.6,r:sz*.8})}
+    else for(let k=0;k<5;k++)Lc.push({x:cx+(rnd(i*5+k)-.5)*w*.7,y:base-sz*.6-rnd(i+k*3)*h*.6,r:sz*(.6+rnd(k+i)*.4)});
+    mass(g,Lc,{base:sp==='cas'?base:null,c:P.c,sh:P.sh,hl:P.hl,hard:sp==='flo'?.35:.6});if(sp==='flo'||ft==='vir')virga(g,cx-w*.35,cx+w*.3,base,Math.max(u*5,(gy-base)*.15),5,i*7,'255,255,255',.45)}
+   addHot(0,yb-sz*5,W,yb+sz);if(ft==='vir')hot('vir',{x:0,y:yb,w:W,h:u*6})}
+  else{// слоистообразные: ряды элементов
+   let skip=null;if(va==='lac'){const holes=[];for(let i=0;i<12;i++)holes.push([rnd(i+80)*W,yt+rnd(i+81)*th,sz*2.2]);skip=(x,y)=>holes.some(([hx,hy,r])=>Math.hypot(x-hx,y-hy)<r)}
+   const gap=va==='per'?1.55:va==='opa'?.85:va==='tra'?1.25:1.15;
+   if(va==='dup')field(g,W,yt-th*1.2-sz*2,yt-th*.4-sz*2,{size:sz*.85,c:P.c,sh:P.sh,hl:P.hl,rows:2,gap:1.3,sd:31,alpha:.85});
+   if(va==='rad'){const vx=W*.9,vy=yt-th*.4;g.save();for(let b=0;b<6;b++){const L2=[];for(let k=0;k<12;k++){const f=k/11,x0=-W*.05+b*W*.16,y0=yb+sz;const x=x0+(vx-x0)*f,y=y0+(vy-y0)*f;L2.push({x,y,r:sz*(1-f*.6),e:1.5})}mass(g,L2,{c:P.c,sh:P.sh,hl:P.hl,hard:.55})}g.restore()}
+   else{const asp=ft==='asp';
+    if(asp){const wv=px=>Math.sin(px/W*8)*th*.22+Math.sin(px/W*19+1)*th*.08;sheetL(g,W,yt,yb,{c:['#c9d1db','#98a3b2','#5f6b7c'],amp:th*.05,bamp:2,tex:0,blur:4,bw:wv,after:x=>{for(let i=0;i<9;i++){const yy=yb-th*.5+i*th*.09;x.strokeStyle=i%2?'rgba(255,255,255,.22)':'rgba(40,50,66,.28)';x.lineWidth=th*.06;x.beginPath();for(let k=0;k<=80;k++){const px=k/80*W;const py=yy+wv(px)*(.4+i*.08);k?x.lineTo(px,py):x.moveTo(px,py)}x.stroke()}}});hot('asp',{x:0,y:yt,w:W,h:yb-yt+sz*3})}
+    else{const und=va==='und';field(g,W,yt+sz*.5,yb-sz*.2,{size:sz,c:P.c,sh:P.sh,hl:P.hl,rows:P.rows,gap:und?.8:gap,skip,sd:11,e:und?1.8:1.35,und,alpha:va==='tra'?.8:1,dbl:mode==='sc'&&va==='opa',hard:.7})}}
+   addHot(0,yt-sz,W,yb+sz);
+   if(ft==='cav'){const hx=W*.5,hy=(yt+yb)/2,hr=Math.max(th*.9,sz*4);g.save();g.globalCompositeOperation='destination-out';const hg=g.createRadialGradient(hx,hy,hr*.55,hx,hy,hr);hg.addColorStop(0,'#000');hg.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=hg;g.translate(hx,hy);g.scale(2.4,1);g.translate(-hx,-hy);g.beginPath();g.arc(hx,hy,hr,0,7);g.fill();g.restore();
+    // дыра вырезана и в небе: дорисовываем небо под ней
+    g.save();g.globalCompositeOperation='destination-over';g.fillStyle=sky;g.fillRect(0,0,W,H);g.restore();virga(g,hx-hr*.8,hx+hr*.8,hy,hr*1.6,10,13,'255,255,255',.6);hot('cav',{cx:hx,cy:hy,rx:hr*2.4,ry:hr})}
+   if(ft==='vir'){virga(g,W*.1,W*.9,yb+sz*.4,Math.max(u*6,(gy-yb)*.2),18,17,mode==='sc'?'140,150,165':'255,255,255',.45);hot('vir',{x:0,y:yb,w:W,h:u*8})}
+   if(ft==='pra'){rainShaft(g,W*.2,W*.6,yb+sz*.3,gy,'90,105,130',.3);hot('pra',{x:W*.2,y:yb,w:W*.4,h:gy-yb})}
+   if(ft==='mam'){mammaRow(g,W*.15,W*.85,yb+sz*.4,u*.9,mode==='sc'?['#8b96a5','#aab4c1','#d6dce4']:['#c7cfd9','#dfe4ea','#f3f5f8']);hot('mam',{x:W*.1,y:yb,w:W*.8,h:u*5})}
+   if(ft==='flu'){const fy=yt+sz*.6,fh=Math.max(sz*.55,u*.8);fluctus(g,0,W,fy,fh,thumb?3:6,mode==='sc'?'#c9d1db':'#eef2f6');hot('flu',{x:0,y:fy-fh*3,w:W,h:fh*3.5})}}}
+ else if(mode==='pyro'){const fx=W*.5;const fg=g.createRadialGradient(fx,gy,0,fx,gy,W*.2);fg.addColorStop(0,'rgba(255,140,40,.95)');fg.addColorStop(.4,'rgba(255,80,20,.5)');fg.addColorStop(1,'rgba(255,80,20,0)');g.fillStyle=fg;g.fillRect(0,gy-W*.2,W,W*.2+H);
+  const Ls=[];for(let i=0;i<16;i++){const f=i/15;Ls.push({x:fx+(rnd(i)-.5)*W*.06+f*W*.12,y:gy-f*(gy-yb),r:W*(.025+f*.06)})}mass(g,Ls,{hard:.3,c:['#9c8f84','#7b706a','#5c524e'],sh:.25,hl:.25});
+  const Lc=cuL(fx+W*.12,yb,W*.3,yb-yt,77,false);mass(g,Lc,{base:yb+u,c:['#fbfbfa','#e9e6e2','#9d9590'],sh:.32,hl:.75});addHot(fx-W*.1,yt,fx+W*.3,gy)}
+ else if(mode==='cont'){const y=(yt+yb)/2;for(let i=0;i<3;i++){const yy=y+(i-1)*th*.9,x1=W*(.55+i*.15),age=i/2;const gr=g.createLinearGradient(0,0,x1,0);gr.addColorStop(0,`rgba(255,255,255,${.25+age*.2})`);gr.addColorStop(1,'rgba(255,255,255,.95)');g.strokeStyle=gr;g.lineCap='round';
+   g.lineWidth=Math.max(2,u*(.5+(1-age)*1.6));g.beginPath();g.moveTo(-10,yy+u*2);g.lineTo(x1,yy);g.stroke();g.lineWidth=Math.max(1,u*.4);g.beginPath();g.moveTo(-10,yy+u*2+u*.9);g.lineTo(x1,yy+u*.9);g.stroke();
+   g.fillStyle='#e8edf3';g.save();g.translate(x1+u*.8,yy);g.rotate(-Math.atan2(u*2,x1+10));g.beginPath();g.moveTo(u*1.6,0);g.lineTo(-u*1.4,-u*.35);g.lineTo(-u*1.4,u*.35);g.fill();g.fillRect(-u*.4,-u*1.4,u*.5,u*2.8);g.restore()}
+  sheetL(g,W,yt-th*2.2,yt-th*1.2,{c:['#ffffff','#f3f6fa','#e5ebf1'],alpha:.35,blur:10,tex:15,amp:th*.2});addHot(0,yt-th*2.4,W,yb+th)}
+ else if(mode==='nacr'){for(let i=0;i<3;i++){const cx=W*(.25+i*.28),cy=(yt+yb)/2+(i%2)*th*.4,rx=W*.13*(1-i*.15),ry=Math.max(4,th*.35);const gr=g.createLinearGradient(cx-rx,cy-ry,cx+rx,cy+ry);gr.addColorStop(0,'rgba(255,160,200,.85)');gr.addColorStop(.3,'rgba(255,230,160,.9)');gr.addColorStop(.55,'rgba(150,255,210,.85)');gr.addColorStop(.8,'rgba(140,190,255,.9)');gr.addColorStop(1,'rgba(230,160,255,.8)');
+   g.save();g.shadowColor='rgba(255,220,240,.7)';g.shadowBlur=10*(g.getTransform().a||1);g.fillStyle=gr;g.beginPath();g.ellipse(cx,cy,rx,ry,-.05,0,7);g.fill();g.restore();hot('nacr',{cx,cy,rx:rx+6,ry:ry+10})}
+  if(!thumb)tagC(g,'20–30 км: стратосфера, выше любых самолётов',W/2,H*.12)}
+ else if(mode==='noct'){g.save();for(let b=0;b<7;b++){const y=yt+b*th/6;g.strokeStyle=`rgba(170,215,255,${.5-b*.04})`;g.lineWidth=Math.max(1.5,th*.07);g.shadowColor='rgba(170,215,255,.8)';g.shadowBlur=6*(g.getTransform().a||1);g.beginPath();for(let k=0;k<=60;k++){const x=k/60*W;const yy=y+Math.sin(x/W*14+b)*th*.12+Math.sin(x/W*41+b*2)*th*.05;k?g.lineTo(x,yy):g.moveTo(x,yy)}g.stroke()}g.restore();
+  const gl=g.createLinearGradient(0,yb,0,gy);gl.addColorStop(0,'rgba(80,120,170,0)');gl.addColorStop(1,'rgba(90,130,170,.45)');g.fillStyle=gl;g.fillRect(0,yb,W,gy-yb);hot('noct',{x:0,y:yt-10,w:W,h:th+20});if(!thumb)tagC(g,'около 82 км: мезосфера, светятся ночью',W/2,H*.12)}
+ // анимация осадков поверх
+ if(!thumb&&((mode==='cb'&&ft!=='vir')||mode==='ns'&&ft!=='vir'||(ft==='pra'&&mode!=='st')))CANIM.rain={x0:mode==='cb'?W*.4-W*.3*.35:mode==='ns'?0:W*.2,x1:mode==='cb'?W*.4+W*.3*.15:mode==='ns'?W:W*.6,yb,gy};
+}
+function tagC(g,t,x,y){g.font='600 12px "Golos Text",sans-serif';const w=g.measureText(t).width;x=Math.max(w/2+8,Math.min(g.canvas.clientWidth-w/2-8,x));g.fillStyle='rgba(14,28,43,.55)';g.beginPath();g.roundRect(x-w/2-6,y-10,w+12,20,8);g.fill();g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(t,x,y+1);g.textAlign='left';g.textBaseline='alphabetic'}
+function mammaRow(g,x0,x1,y,u,c){const L=[];const r=Math.max(3,u*2);for(let x=x0;x<x1;x+=r*1.6)L.push({x:x+(rnd(x)-.5)*r*.4,y:y+r*.55+(rnd(x+1)-.5)*r*.3,r});mass(g,L,{inv:1,c,sh:.3,hl:.55,hard:.62})}
+function arcus(g,x,y,w,d){d=Math.max(d,12);const nose=[x+w,y+d*.55];g.save();g.shadowColor='rgba(120,130,145,.6)';g.shadowBlur=5*(g.getTransform().a||1);
+ const gr=g.createLinearGradient(0,y,0,y+d);gr.addColorStop(0,'#8d98a7');gr.addColorStop(.45,'#5e6878');gr.addColorStop(1,'#a4adb9');g.fillStyle=gr;g.beginPath();g.moveTo(x-w*.1,y-1);g.lineTo(x+w*.78,y-1);
+ g.quadraticCurveTo(x+w*1.02,y+d*.12,nose[0],nose[1]);g.quadraticCurveTo(x+w*.92,y+d*.82,x+w*.6,y+d*.78);g.quadraticCurveTo(x+w*.25,y+d*.72,x-w*.1,y+d*.95);g.closePath();g.fill();g.restore();
+ g.strokeStyle='rgba(220,228,238,.35)';g.lineWidth=Math.max(1,d*.04);for(let i=1;i<4;i++){const f=i/4;g.beginPath();g.moveTo(x,y+d*(.15+f*.6));g.quadraticCurveTo(x+w*.6,y+d*(.2+f*.45),x+w*(.98-f*.1),y+d*(.45+f*.12));g.stroke()}}
+function tuba(g,x,y,l,u){const gr=g.createLinearGradient(x-u*2,0,x+u*2,0);gr.addColorStop(0,'#6f7a89');gr.addColorStop(.5,'#9aa4b1');gr.addColorStop(1,'#5f6977');g.fillStyle=gr;g.beginPath();g.moveTo(x-u*3,y);g.quadraticCurveTo(x-u*.8,y+l*.5,x-u*.2+u*.6,y+l);g.lineTo(x+u*.5+u*.6,y+l);g.quadraticCurveTo(x+u*1.2,y+l*.5,x+u*3,y);g.closePath();g.fill()}
+function fluctus(g,x0,x1,y,h,n,c){g.save();g.shadowColor=c;g.shadowBlur=4*(g.getTransform().a||1);for(let i=0;i<n;i++){const x=x0+(x1-x0)*(i+.5)/n,w=(x1-x0)/n*.7;const gr=g.createLinearGradient(0,y-h*2.4,0,y);gr.addColorStop(0,'#ffffff');gr.addColorStop(1,c);g.fillStyle=gr;g.beginPath();g.moveTo(x-w*.5,y);g.quadraticCurveTo(x-w*.1,y-h*2.4,x+w*.25,y-h*2.2);g.quadraticCurveTo(x+w*.45,y-h*1.6,x+w*.18,y-h*1.3);g.quadraticCurveTo(x+w*.05,y-h*1.7,x-w*.02,y-h*1.2);g.quadraticCurveTo(x+w*.2,y-h*.4,x+w*.5,y);g.closePath();g.fill()}g.restore()}
+// Галерея родов: миниатюры
+const thumbs={};window.CLDBG={cloudScene,CLT,CLG};
+function cloudThumb(id,w,h){const k=id+':'+w+'x'+h;if(thumbs[k])return thumbs[k];const c=document.createElement('canvas'),d=Math.min(2,devicePixelRatio||1);c.width=w*d;c.height=h*d;const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);
+ const p=CLT.find(t=>t.id===id).p;Object.defineProperty(c,'clientWidth',{value:w});cloudScene(x,w,h,{g:id,sp:p.sp||'',va:p.va&&id!=='ac'&&id!=='cc'?p.va:'',ft:id==='cb'?'inc':'',zb:0,zt:0},0,true,null);return thumbs[k]=c.toDataURL('image/jpeg',.85)}
 
 // ================= ОСАДКИ =================
 const PR={id:'osadki',tab:'Осадки и гололёд',title:'Что выпадет на землю',intro:'Тип осадков зависит от того, через какие слои воздуха летит снежинка или капля: тает ли она в тёплом слое и замерзает ли снова в холодном.',
@@ -570,15 +853,15 @@ const GR={id:'groza',tab:'Гроза, шквал и смерч',title:'Гроз�
   if(m.org==='single'){main=cell(W*.45,1,m.top,m.top>9000,tilt,'#f4f6f9')}
   else if(m.org==='multi'){cell(W*.25,.6,m.top,false,tilt,'#dfe4ea');cell(W*.68,.75,m.top,false,tilt,'#f4f6f9');main=cell(W*.45,1,m.top,true,tilt,'#f4f6f9')}
   else if(m.org==='squall'){for(let i=0;i<5;i++)cell(W*(.12+i*.19),.8+rnd(i)*.2,m.top,i===2,tilt,'#eef1f5');main={zb:Y(cl(m.lcl,1800,4500)),w:W*.13};
-   g.fillStyle='#5b6676';g.beginPath();g.moveTo(0,main.zb+4);for(let x=0;x<=W;x+=20)g.lineTo(x,main.zb+16+Math.sin(x*.05)*4);g.lineTo(W,main.zb-6);g.lineTo(0,main.zb-6);g.fill();g.fillStyle='#fff';g.fillText('вал шквала',W*.04,main.zb+34)}
+   g.fillStyle='#5b6676';g.beginPath();g.moveTo(0,main.zb+4);for(let x=0;x<=W;x+=20)g.lineTo(x,main.zb+16+Math.sin(x*.05)*4);g.lineTo(W,main.zb-6);g.lineTo(0,main.zb-6);g.fill();tag('вал шквала',W*.04+40,main.zb+34);hot('squall',{x:0,y:main.zb-10,w:W,h:56})}
   else{main=cell(W*.42,1.1,m.top,true,tilt,'#f4f6f9');g.fillStyle='#f4f6f9';g.beginPath();g.arc(W*.42+tilt*.4,Y(m.top*1.1)-4,W*.05,Math.PI,0);g.fill();
-   g.strokeStyle='#ff4d2e';g.lineWidth=2.5;g.beginPath();g.ellipse(W*.42,Y(6000),W*.07,10,0,t*2%6.28,t*2%6.28+4.5);g.stroke();g.fillStyle='#fff';g.fillText('мезоциклон',W*.42+W*.08,Y(6000)+4)}
+   g.strokeStyle='#ff4d2e';g.lineWidth=2.5;g.beginPath();g.ellipse(W*.42,Y(6000),W*.07,10,0,t*2%6.28,t*2%6.28+4.5);g.stroke();tag('мезоциклон',Math.min(W-50,W*.42+W*.08+40),Y(6000));hot('super',{cx:W*.42,cy:Y(6000),rx:W*.12,ry:24})}
   const zb=main.zb,cx=m.org==='squall'?W*.5:W*.42;
-  if(!dry)rain(cx-W*.08,cx+W*.08,zb,gy,60);else{g.strokeStyle='rgba(90,110,150,.5)';g.lineWidth=1.3;for(let i=0;i<30;i++){const x=cx-W*.08+rnd(i)*W*.16,l=(gy-zb)*.45;g.beginPath();g.moveTo(x,zb);g.lineTo(x-4,zb+l*(.6+rnd(i+2)*.4));g.stroke()}g.fillStyle='#fff';g.fillText('вирга: дождь испаряется',cx+W*.09,zb+30)}
-  if(m.found.includes('hail')){g.fillStyle='#fff';g.strokeStyle='#7aa7d0';for(let i=0;i<14;i++){const x=cx+W*.05+rnd(i+40)*W*.12,y=zb+((rnd(i)*300+t*260)%(gy-zb));g.beginPath();g.arc(x,y,3.5,0,7);g.fill();g.stroke()}}
-  if(m.found.includes('tornado')){const tx=cx-W*.06;g.fillStyle='rgba(90,96,108,.92)';g.beginPath();g.moveTo(tx-W*.05,zb);g.quadraticCurveTo(tx-6+Math.sin(t*3)*5,(zb+gy)/2,tx-3+Math.sin(t*4)*4,gy);g.lineTo(tx+3+Math.sin(t*4)*4,gy);g.quadraticCurveTo(tx+6+Math.sin(t*3)*5,(zb+gy)/2,tx+W*.05,zb);g.fill();
+  if(!dry)rain(cx-W*.08,cx+W*.08,zb,gy,60);else{g.strokeStyle='rgba(90,110,150,.5)';g.lineWidth=1.3;for(let i=0;i<30;i++){const x=cx-W*.08+rnd(i)*W*.16,l=(gy-zb)*.45;g.beginPath();g.moveTo(x,zb);g.lineTo(x-4,zb+l*(.6+rnd(i+2)*.4));g.stroke()}tag('вирга: дождь испаряется',Math.min(W-80,cx+W*.09+70),zb+30);hot('dry',{x:cx-W*.08,y:zb,w:W*.16+160,h:(gy-zb)*.5})}
+  if(m.found.includes('hail')){hot('hail',{x:cx+W*.04,y:zb,w:W*.14,h:gy-zb});g.fillStyle='#fff';g.strokeStyle='#7aa7d0';for(let i=0;i<14;i++){const x=cx+W*.05+rnd(i+40)*W*.12,y=zb+((rnd(i)*300+t*260)%(gy-zb));g.beginPath();g.arc(x,y,3.5,0,7);g.fill();g.stroke()}}
+  if(m.found.includes('tornado')){const tx=cx-W*.06;hot('tornado',{x:tx-W*.05,y:zb,w:W*.1,h:gy-zb});g.fillStyle='rgba(90,96,108,.92)';g.beginPath();g.moveTo(tx-W*.05,zb);g.quadraticCurveTo(tx-6+Math.sin(t*3)*5,(zb+gy)/2,tx-3+Math.sin(t*4)*4,gy);g.lineTo(tx+3+Math.sin(t*4)*4,gy);g.quadraticCurveTo(tx+6+Math.sin(t*3)*5,(zb+gy)/2,tx+W*.05,zb);g.fill();
    g.fillStyle='rgba(140,120,90,.7)';for(let i=0;i<10;i++){const a=t*4+i;g.beginPath();g.arc(tx+Math.cos(a)*16,gy-4-Math.abs(Math.sin(a))*8,3,0,7);g.fill()}}
-  if(m.found.includes('downburst')){g.strokeStyle='#ff4d2e';g.lineWidth=3;const x=cx+W*.02;g.beginPath();g.moveTo(x,zb+20);g.lineTo(x,gy-18);g.stroke();for(const s of[-1,1]){g.beginPath();g.moveTo(x,gy-14);g.quadraticCurveTo(x+s*10,gy-4,x+s*W*.14,gy-6);g.stroke();g.beginPath();g.moveTo(x+s*W*.14,gy-6);g.lineTo(x+s*(W*.14-9),gy-12);g.stroke()}}
+  if(m.found.includes('downburst')){g.strokeStyle='#ff4d2e';g.lineWidth=3;const x=cx+W*.02;hot('downburst',{x:x-W*.15,y:gy-40,w:W*.3,h:40});g.beginPath();g.moveTo(x,zb+20);g.lineTo(x,gy-18);g.stroke();for(const s of[-1,1]){g.beginPath();g.moveTo(x,gy-14);g.quadraticCurveTo(x+s*10,gy-4,x+s*W*.14,gy-6);g.stroke();g.beginPath();g.moveTo(x+s*W*.14,gy-6);g.lineTo(x+s*(W*.14-9),gy-12);g.stroke()}}
   if(Math.floor(t*1.2)%3===0){g.strokeStyle='#fff7a0';g.lineWidth=2.5;g.beginPath();let x=cx+W*.03,y=zb+4;g.moveTo(x,y);while(y<gy){x+=(rnd(y+Math.floor(t))-.5)*22;y+=16;g.lineTo(x,y)}g.stroke()}}
 };
 
@@ -599,13 +882,18 @@ function build(){const box=$('ctrls');box.innerHTML='';
   if(c.t==='range'){el=document.createElement('label');el.className='sl';el.innerHTML=`<span>${c.l}</span><b></b><input type="range" min="${c.min}" max="${c.max}" step="${c.st}">`+(c.hint?`<small>${c.hint}</small>`:'');
    const inp=el.querySelector('input'),b=el.querySelector('b');inp.value=V[c.k];const sh=()=>b.textContent=(c.fmt?c.fmt(V[c.k]):V[c.k])+c.u;sh();
    inp.oninput=()=>{cur.focus=null;V[c.k]=+inp.value;sh();update(true)}}
-  else if(c.t==='chips'){el=document.createElement('div');el.className='chips';el.innerHTML=`<span class="lb">${c.l}</span>`;
-   for(const[val,lab]of c.o){const b=document.createElement('button');b.className='chip';b.textContent=lab;b.setAttribute('aria-pressed',V[c.k]===val);b.onclick=()=>{cur.focus=null;V[c.k]=val;el.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',x===b));update(true);vis()};el.append(b)}}
+  else if(c.t==='chips'){el=document.createElement('div');el.className='chips';el.setAttribute('role','group');el.setAttribute('aria-label',c.l);el.innerHTML=`<span class="lb">${c.l}</span>`;
+   const opts=typeof c.o==='function'?c.o(V):c.o;
+   for(const[val,lab]of opts){const b=document.createElement('button');b.className='chip';b.textContent=lab;b.setAttribute('aria-pressed',V[c.k]===val);b.onclick=()=>{cur.focus=null;V[c.k]=val;el.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',x===b));if(c.re||cur.fix){if(cur.fix)cur.fix(V);build()}update(true);vis()};el.append(b)}}
+  else if(c.t==='gallery'){el=document.createElement('div');el.className='gal';el.setAttribute('role','group');el.setAttribute('aria-label',c.l);
+   for(const id of CLGO){const G=CLG[id];
+    const b=document.createElement('button');b.className='gi';b.setAttribute('aria-pressed',V[c.k]===id);b.innerHTML=`<img alt="" src="${cloudThumb(id,120,84)}"><span>${G.n.replace(/^(Высоко|Перла|Пиро|Инверсион)/,'$1\u00AD')}</span>`;
+    b.onclick=()=>{cur.focus=null;V[c.k]=id;if(cur.fix)cur.fix(V);build();update(true)};el.append(b)}}
   else{el=document.createElement('label');el.className='tg';el.innerHTML=`<input type="checkbox"><span>${c.l}</span>`;const inp=el.querySelector('input');inp.checked=!!V[c.k];inp.onchange=()=>{cur.focus=null;V[c.k]=inp.checked;update(true)}}
   el.dataset.k=c.k;box.append(el)}
  vis()}
 function vis(){for(const c of cur.ctr){const el=$('ctrls').querySelector(`[data-k="${c.k}"]`);if(el)el.hidden=c.on?!c.on(V):false}}
-function update(user){R=cur.calc(V);S.vals[cur.id]=V;
+function update(user){if(cur.fix&&V.mode!=='grow')cur.fix(V);R=cur.calc(V);S.vals[cur.id]=V;
  $('rName').textContent=R.name;$('rLat').textContent=R.lat;$('rText').textContent=R.text;
  $('rFacts').innerHTML=R.facts.map(([a,b])=>`<span>${a}: <b>${b}</b></span>`).join('');
  cv.setAttribute('aria-label',R.name+'. '+R.text);
@@ -614,14 +902,19 @@ function update(user){R=cur.calc(V);S.vals[cur.id]=V;
  for(const i of nw)S.found[cur.id+':'+i]=1;
  if(nw.length&&user)toast('Открыто: '+nw.map(i=>cur.types.find(t=>t.id===i).n).join(', ')+'!');
  stats();grid();save();if(reduce)draw()}
-function grid(){const gr=$('grid');gr.innerHTML='';
- for(const ty of cur.types){const f=S.found[cur.id+':'+ty.id],d=document.createElement('div');d.className='card'+(f?'':' locked')+(R&&R.found[0]===ty.id?' cur':'');
+function grid(){const gr=$('grid');gr.innerHTML='';let grp='';
+ for(const ty of cur.types){if(ty.grp&&ty.grp!==grp){grp=ty.grp;const h=document.createElement('h3');h.className='ggrp';h.textContent=grp+' · '+cur.types.filter(t=>t.grp===grp&&S.found[cur.id+':'+t.id]).length+' из '+cur.types.filter(t=>t.grp===grp).length;gr.append(h)}const f=S.found[cur.id+':'+ty.id],d=document.createElement('div');d.className='card'+(f?'':' locked')+(R&&R.found[0]===ty.id?' cur':'');
   d.innerHTML=`<div class="hd">${ty.n}<small>${ty.lat}</small></div><div class="tx"><p>${ty.c}</p><p><b>Условия:</b> ${ty.u}</p>${AVIA.block(cur.id+':'+ty.id)}</div><div class="ft"><button class="btn">Показать</button><span class="stamp${f?'':' no'}">${f?'Открыто':'Не найдено'}</span></div>`;
   d.querySelector('button').onclick=()=>{cur.focus=ty.id;V=Object.assign({},V,ty.p);build();update(false);$('cv').scrollIntoView({behavior:reduce?'auto':'smooth',block:'center'})};
   gr.append(d)}}
 function resize(){const d=devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);draw()}
 let T0=performance.now();
-function draw(){if(!W||!R)return;g.clearRect(0,0,W,H);cur.draw(g,W,H,R,reduce?0:(performance.now()-T0)/1000)}
+function draw(){if(!W||!R)return;HOT=[];g.clearRect(0,0,W,H);g.save();cur.draw(g,W,H,R,reduce?0:(performance.now()-T0)/1000);g.restore()}
+function info(id){const ty=cur.types.find(t=>t.id===id);if(!ty)return;
+ if(cur.sheet){const o=cur.sheet(id,R);if(o){if(!S.found[cur.id+':'+id])o.html+='<p class="muted">Это облако ещё не открыто: выберите его в атласе или вырастите сами.</p>';AVIA.sheet(o);return}}
+ AVIA.sheet({title:ty.n,sub:ty.lat,text:ty.c,html:`<p><b>Условия:</b> ${ty.u}</p>`+(S.found[cur.id+':'+id]?'':'<p class="muted">Это явление ещё не открыто: соберите его сами, подбирая условия.</p>'),key:cur.id+':'+id})}
+cv.addEventListener('click',e=>{const r=cv.getBoundingClientRect(),h=AVIA.hit(HOT,e.clientX-r.left,e.clientY-r.top);const id=h?h.id:R&&R.found[0];if(id)info(id)});
+cv.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const r=cv.getBoundingClientRect();cv.style.cursor=AVIA.hit(HOT,e.clientX-r.left,e.clientY-r.top)||(R&&R.found[0])?'pointer':'default'});
 function loop(){if(!document.hidden)draw();requestAnimationFrame(loop)}
 new ResizeObserver(resize).observe(cv);
 addEventListener('hashchange',()=>select(location.hash.slice(1)));
