@@ -74,6 +74,7 @@ body{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
 .fb-mark{position:fixed;z-index:15;pointer-events:none;border:3px solid #ff4d2e;border-radius:12px;animation:fbpulse 1.2s ease-in-out infinite}
 @keyframes fbpulse{50%{box-shadow:0 0 0 8px rgba(255,77,46,.3)}}
 .fb-sheet{gap:12px}
+.fb-sheet>*{flex-shrink:0}
 .fb-lbl{display:block;font:700 12.5px "Golos Text",sans-serif;text-transform:uppercase;letter-spacing:.4px;color:light-dark(#5a6b7c,#9fb0c0);margin:0 0 6px;padding:0}
 .fb-lbl small{text-transform:none;letter-spacing:0;font-weight:500}
 .fb-status{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:14px;background:light-dark(#fff6e0,#2a2414)}
