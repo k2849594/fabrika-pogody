@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Атмосфера по вертикали</title>
+<meta name="claude:search" content="Конструктор профиля атмосферы для пилотов: температура и точка росы по высоте как у радиозонда, уровень конденсации, CAPE, облака, обледенение, болтанка, уровень замерзания и выбор безопасного эшелона.">
+<meta name="theme-color" content="#2f7fd0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Погода">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="pilot.css">
+<link rel="stylesheet" href="app.css">
+<script src="app.js"></script>
+<style>
+.lvls{display:flex;flex-direction:column;gap:4px;font-size:14px}
+.lvls div{display:flex;gap:10px;padding:6px 10px;border-radius:10px;background:var(--chip)}
+.lvls b{min-width:84px;font-weight:700}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--soft)}
+.legend i{display:inline-block;width:18px;height:4px;border-radius:2px;margin-right:5px;vertical-align:middle}
+</style>
+</head>
+<body>
+<div data-tabbar></div>
+<div class="wrap">
+  <header>
+    <a class="brand" href="index.html">Фабрика погоды · Пилоту</a>
+    <h1>Атмосфера по вертикали</h1>
+    <p>Так выглядит атмосфера глазами радиозонда: температура и точка росы на каждой высоте. По ним синоптик находит облака, обледенение, болтанку и грозы, а пилот выбирает безопасный эшелон.</p>
+  </header>
+  <div data-subnav></div>
+  <div class="main">
+    <div class="col">
+      <div class="scene">
+        <canvas id="cv" role="img" aria-label="Профиль атмосферы"></canvas>
+        <div class="res" aria-live="polite">
+          <div class="legend"><span><i style="background:#ff5a3c"></i>температура</span><span><i style="background:#29c26a"></i>точка росы</span><span><i style="background:#ffb020"></i>всплывающий пузырь</span><span><i style="background:#4aa3ff"></i>обледенение</span><span><i style="background:#ff4d2e"></i>болтанка</span></div>
+          <h2 id="pName"></h2>
+          <p id="pText"></p>
+          <div class="facts" id="pFacts"></div>
+        </div>
+      </div>
+      <div class="panel"><h3>Что на каждой высоте</h3><div class="lvls" id="lvls"></div></div>
+    </div>
+    <div class="col">
+      <div class="panel">
+        <h3>Профиль</h3>
+        <div class="chips" id="pre"><span class="lb">Готовые ситуации</span></div>
+        <div id="ctrls" style="display:flex;flex-direction:column;gap:12px"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+{
+const $=id=>document.getElementById(id),cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const sg=v=>(v>0?'+':v<0?'−':'')+Math.abs(Math.round(v));
+const km=z=>(z/1000).toFixed(1).replace('.',',')+' км';
+const FL=z=>'FL'+String(Math.round(z*3.2808/100/10)*10).padStart(3,'0');
+const dew=(T,RH)=>{const a=17.62,b=243.12,g=Math.log(Math.max(RH,1)/100)+a*T/(b+T);return b*g/(a-g)};
+const C=[
+ {k:'T0',l:'Температура у земли',min:-35,max:40,st:1,u:' °C',fmt:sg},
+ {k:'RH',l:'Влажность у земли',min:15,max:100,st:1,u:'%'},
+ {k:'g1',l:'Падение температуры в нижних 1,5 км',min:2,max:10,st:.5,u:' °C/км',fmt:v=>String(v).replace('.',','),hint:'Больше 9,8 °C/км бывает только у прогретой земли'},
+ {k:'zi',l:'Высота инверсии',min:0,max:3000,st:100,u:' м',hint:'Слой, где температура растёт с высотой'},
+ {k:'dTi',l:'Сила инверсии',min:0,max:12,st:1,u:' °C',hint:'0 — инверсии нет'},
+ {k:'zb',l:'Влажный слой: нижняя граница',min:300,max:9000,st:100,u:' м'},
+ {k:'dz',l:'Влажный слой: толщина',min:0,max:5000,st:100,u:' м',hint:'0 — влажного слоя нет'},
+ {k:'zp',l:'Высота самолёта',min:0,max:12000,st:100,u:' м',fmt:v=>v+' м · '+FL(v)}];
+const P=[
+ ['Летний день, грозы',{T0:30,RH:58,g1:9,zi:0,dTi:0,zb:3000,dz:0,zp:6000}],
+ ['Утро, туман под инверсией',{T0:2,RH:99,g1:3,zi:0,dTi:7,zb:3000,dz:0,zp:300}],
+ ['Тёплый фронт зимой',{T0:-3,RH:90,g1:4,zi:600,dTi:9,zb:800,dz:3500,zp:2500}],
+ ['Слоистые облака, обледенение',{T0:-2,RH:90,g1:6,zi:1800,dTi:4,zb:500,dz:1300,zp:1200}],
+ ['Морозный антициклон',{T0:-28,RH:75,g1:2,zi:0,dTi:10,zb:6000,dz:0,zp:9000}]];
+let V=Object.assign({},P[0][1]);try{Object.assign(V,JSON.parse(localStorage.getItem('wf-snd'))||{})}catch(e){}
+const ZT=12000,DZ=50;
+function prof(){
+ const T=z=>{const zz=Math.min(z,11000);let t=zz<=1500?V.T0-V.g1*zz/1000:V.T0-V.g1*1.5-6.5*(zz-1500)/1000;if(V.dTi>0)t+=V.dTi*cl((z-V.zi)/300,0,1);return Math.max(t,-58)};
+ const s0=Math.max(.3,V.T0-dew(V.T0,V.RH));
+ const S=z=>{if(V.dz>0&&z>=V.zb&&z<=V.zb+V.dz)return .6;let s=s0+1.6*z/1000;if(V.dTi>0&&z>V.zi+300)s+=6;return s};
+ const env=[];for(let z=0;z<=ZT;z+=DZ){const t=T(z);env.push({z,T:t,Td:t-S(z)})}
+ // пузырь
+ const Td0=V.T0-s0;let tp=V.T0,lcl=null;const par=[];
+ for(let z=0;z<=ZT;z+=DZ){const tdp=Td0-1.8*z/1000;
+  if(lcl===null&&tp<=tdp+.05)lcl=z;
+  par.push(tp);
+  if(lcl===null)tp-=9.8*DZ/1000;
+  else{const p=1013.25*Math.exp(-z/8000),T=tp+273.15,es=6.112*Math.exp(17.67*tp/(tp+243.5)),r=.622*es/(p-es),L=2.5e6,Rd=287,cp=1004;
+   tp-=9.81*(1+L*r/(Rd*T))/(cp+L*L*r*.622/(Rd*T*T))*DZ}}
+ let cape=0,cin=0,lfc=null,el=null;
+ for(let i=0;i<env.length;i++){const d=9.81*(par[i]-env[i].T)/(env[i].T+273.15)*DZ;
+  if(lcl!==null&&env[i].z>=lcl&&d>0){if(lfc===null)lfc=env[i].z;cape+=d;el=env[i].z}
+  else if(lfc===null&&d<0)cin+=d}
+ const conv=cape>=100&&cin>-75&&lcl!==null;
+ const fz=env.find(e=>e.T<=0);
+ return{env,par,lcl,lfc,el,cape,cin,conv,fz:fz?fz.z:null,s0}}
+function hazards(R){const out=[];
+ for(let z=0;z<=ZT;z+=250){const e=R.env[Math.round(z/DZ)],sp=e.T-e.Td;
+  const cv=R.conv&&z>=R.lcl&&z<=R.el,lay=sp<=1.5,cloud=cv||lay;
+  let ice=0;if(cloud&&e.T<=0&&e.T>-20)ice=cv?3:e.T>-10?2:1;
+  let tur=0,tw='';if(cv){tur=R.cape>1500?3:2;tw='в грозовом облаке'}
+  else if(V.dTi>=4&&z>=V.zi-100&&z<=V.zi+400){tur=1;tw='сдвиг ветра на инверсии'}
+  else if(!cloud&&V.g1>=8&&V.T0>12&&R.lcl!==null&&z<R.lcl&&z>0){tur=1;tw='термики'}
+  out.push({z,T:e.T,cloud,cv,ice,tur,tw,fog:z===0&&R.s0<=1})}
+ return out}
+let W=0,H=0,R,HZ;const cv=$('cv'),g=cv.getContext('2d');
+function draw(t=0){if(!W)return;const gx=W*.66,Y=z=>H-14-z/ZT*(H-24),X=T=>8+(T+60)/100*(gx-16);
+ const sky=g.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#173052');sky.addColorStop(1,'#3a6aa0');g.fillStyle=sky;g.fillRect(0,0,W,H);
+ g.font='600 11px "Golos Text",sans-serif';
+ for(let z=0;z<=12;z+=2){g.strokeStyle='rgba(255,255,255,.12)';g.beginPath();g.moveTo(0,Y(z*1000));g.lineTo(W,Y(z*1000));g.stroke();g.fillStyle='rgba(255,255,255,.7)';g.fillText(z+' км',gx+4,Y(z*1000)-3)}
+ for(let T=-60;T<=40;T+=20){g.strokeStyle='rgba(255,255,255,.12)';g.beginPath();g.moveTo(X(T),0);g.lineTo(X(T),H-14);g.stroke();g.fillStyle='rgba(255,255,255,.6)';g.fillText(sg(T)+'°',X(T)-8,H-2)}
+ g.strokeStyle='rgba(120,190,255,.8)';g.setLineDash([4,4]);g.beginPath();g.moveTo(X(0),0);g.lineTo(X(0),H-14);g.stroke();g.setLineDash([]);
+ // CAPE
+ if(R.cape>0){g.fillStyle='rgba(255,80,50,.25)';for(let i=0;i<R.env.length;i++){const e=R.env[i];if(R.lfc!==null&&e.z>=R.lfc&&R.par[i]>e.T)g.fillRect(X(e.T),Y(e.z+DZ),X(R.par[i])-X(e.T),Y(e.z)-Y(e.z+DZ)+.5)}}
+ const line=(f,c,w,dash)=>{g.strokeStyle=c;g.lineWidth=w;g.setLineDash(dash||[]);g.beginPath();R.env.forEach((e,i)=>{const x=X(f(e,i)),y=Y(e.z);i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke();g.setLineDash([])};
+ line(e=>e.Td,'#29c26a',3);line(e=>e.T,'#ff5a3c',3);line((e,i)=>R.par[i],'#ffb020',2,[6,4]);
+ // колонка опасностей
+ const cx0=gx+40,cw=W-cx0-6;g.fillStyle='rgba(0,0,0,.18)';g.fillRect(cx0,0,cw,H-14);
+ for(const h of HZ){const y1=Y(h.z+250),y0=Y(h.z);
+  if(h.cloud){g.fillStyle=h.cv?'rgba(245,247,250,.95)':'rgba(205,213,224,.85)';const wd=h.cv?cw*.8:cw;g.fillRect(cx0+(cw-wd)/2,y1,wd,y0-y1+.5)}
+  if(h.ice){g.fillStyle=['','rgba(74,163,255,.35)','rgba(74,163,255,.6)','rgba(30,120,255,.85)'][h.ice];g.fillRect(cx0,y1,7,y0-y1+.5);g.fillRect(cx0+cw-7,y1,7,y0-y1+.5)}
+  if(h.tur){g.strokeStyle='#ff4d2e';g.lineWidth=h.tur;g.beginPath();for(let x=cx0+10;x<cx0+cw-10;x+=8){g.lineTo(x,(y0+y1)/2+((x/8)%2?-3:3))}g.stroke()}}
+ if(HZ[0].fog){g.fillStyle='rgba(240,244,248,.9)';g.fillRect(cx0,Y(200),cw,Y(0)-Y(200))}
+ if(R.fz!==null){g.strokeStyle='#7cc4ff';g.lineWidth=2;g.beginPath();g.moveTo(cx0,Y(R.fz));g.lineTo(W,Y(R.fz));g.stroke();g.fillStyle='#bfe2ff';g.fillText('0 °C',cx0+cw-30,Y(R.fz)-3)}
+ // самолёт
+ const py=Y(V.zp),px=cx0+cw*.5+(reduce?0:Math.sin(t*1.5)*cw*.15);g.save();g.translate(px,py);g.fillStyle='#fff';g.strokeStyle='#0e1c2b';g.lineWidth=1;
+ g.beginPath();g.moveTo(-14,0);g.lineTo(12,-2);g.quadraticCurveTo(16,0,12,2);g.lineTo(-14,2);g.closePath();g.fill();g.stroke();
+ g.beginPath();g.moveTo(-2,0);g.lineTo(-8,-9);g.lineTo(-4,-9);g.lineTo(4,0);g.closePath();g.fill();g.stroke();g.beginPath();g.moveTo(-12,0);g.lineTo(-15,-6);g.lineTo(-12,-6);g.lineTo(-9,0);g.fill();g.restore();
+ g.strokeStyle='rgba(255,255,255,.5)';g.setLineDash([3,3]);g.beginPath();g.moveTo(0,py);g.lineTo(cx0,py);g.stroke();g.setLineDash([]);
+ g.fillStyle='#3f5f34';g.fillRect(0,H-14,W,14)}
+const IC=['нет','слабое','умеренное','сильное'],TU=['нет','слабая','умеренная','сильная'];
+function update(){R=prof();HZ=hazards(R);
+ const h=HZ[Math.round(V.zp/250)],e=R.env[Math.round(V.zp/DZ)];
+ let name,text;
+ if(R.conv&&R.cape>=1000){name='Грозовая атмосфера';text='Пузырь у земли становится теплее окружающего воздуха и разгоняется вверх до '+km(R.el)+'. Днём вырастут кучево-дождевые облака. Самолёты обходят их, а не перелетают.'}
+ else if(R.conv){name='Кучевые облака';text='Воздух неустойчив, но энергии немного: вырастут кучевые облака с вершинами около '+km(R.el)+'. Внутри болтанка.'}
+ else if(V.T0<=0&&V.dz>0&&R.env.some(e=>e.z<3000&&e.T>.5)){name='Переохлаждённый дождь';text='Снег из облаков тает в тёплом слое на высоте, а капли падают в морозный воздух у земли и замерзают на всём, чего касаются. Самолётам на взлёте и посадке грозит сильнейшее обледенение, вылеты запрещают.'}
+ else if(HZ[0].fog){name='Туман у земли';text='У земли воздух насыщен: туман. Инверсия над ним не даёт ему перемешаться. Аэродром ниже минимума, пока солнце не прогреет землю.'}
+ else if(HZ.some(x=>x.ice>=2)){name='Слоистая облачность с обледенением';text='Во влажном слое температура от 0 до −10 °C, это самая опасная зона для обледенения. Её проходят быстро или выбирают эшелон выше или ниже.'}
+ else if(HZ.some(x=>x.cloud)){name='Слоистая облачность';text='Облака есть, но заметного обледенения нет.'}
+ else{name='Ясно и устойчиво';text='Облаков нет: воздух сухой'+(V.dTi>0?', а инверсия запирает дымку у земли.':'.')}
+ const fr=R.fz===null?'выше 12 км':R.fz===0?'у земли':km(R.fz);
+ $('pName').textContent=name;$('pText').textContent=text;
+ const fs=[['Уровень конденсации',R.lcl===null?'—':km(R.lcl)],['CAPE',Math.round(R.cape)+' Дж/кг'],['Уровень замерзания',fr]];
+ if(R.conv)fs.push(['Вершины облаков',km(R.el)]);
+ fs.push(['На '+FL(V.zp),`${sg(e.T)} °C, ${h.cloud?'в облаке':'вне облаков'}, обледенение ${IC[h.ice]}, болтанка ${TU[h.tur]}`]);
+ $('pFacts').innerHTML=fs.map(([a,b])=>`<span>${a}: <b>${b}</b></span>`).join('');
+ // список по слоям: собираем одинаковые участки
+ const seg=[];let cur=null;
+ for(const x of HZ){const key=(x.fog?'Туман у земли. ':'')+(x.cloud?(x.cv?'Кучево-дождевые/кучевые':'Слоистые облака'):'Без облаков')+(x.ice?', обледенение '+IC[x.ice]:'')+(x.tur?', болтанка '+TU[x.tur]+' ('+x.tw+')':'');
+  if(cur&&cur.key===key)cur.z1=x.z+250;else{cur={key,z0:x.z,z1:x.z+250,bad:x.ice>=2||x.tur>=2||x.fog};seg.push(cur)}}
+ $('lvls').innerHTML=seg.reverse().map(s=>`<div style="${s.bad?'border-left:4px solid #ff4d2e':''}"><b>${km(s.z0)}–${km(Math.min(s.z1,ZT))}</b><span>${s.key}</span></div>`).join('');
+ try{localStorage.setItem('wf-snd',JSON.stringify(V))}catch(e){}
+ if(reduce)draw()}
+function build(){const box=$('ctrls');box.innerHTML='';
+ for(const c of C){const el=document.createElement('label');el.className='sl';el.innerHTML=`<span>${c.l}</span><b></b><input type="range" min="${c.min}" max="${c.max}" step="${c.st}">`+(c.hint?`<small>${c.hint}</small>`:'');
+  const inp=el.querySelector('input'),b=el.querySelector('b');inp.value=V[c.k];const sh=()=>b.textContent=c.fmt?c.fmt(V[c.k])+(c.k==='zp'?'':c.u):V[c.k]+c.u;sh();
+  inp.oninput=()=>{V[c.k]=+inp.value;sh();update()};box.append(el)}}
+$('pre').querySelectorAll('.chip').forEach(x=>x.remove());
+for(const[n,p]of P){const b=document.createElement('button');b.className='chip';b.textContent=n;b.onclick=()=>{V=Object.assign({},p);build();update()};$('pre').append(b)}
+function resize(){const d=devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);draw()}
+new ResizeObserver(resize).observe(cv);
+build();update();resize();
+const T0=performance.now();if(!reduce)(function loop(){if(!document.hidden)draw((performance.now()-T0)/1000);requestAnimationFrame(loop)})();
+try{if('serviceWorker' in navigator&&window.top===window&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+}
+</script>
+</body>
+</html>
