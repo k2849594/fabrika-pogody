@@ -139,7 +139,7 @@ async function submit(){const ta=form.querySelector('#fb-text'),nm=form.querySel
  if(SEND.mode==='formspree'){btn.disabled=true;btn.textContent='Отправляем…';
   try{const r=await fetch('https://formspree.io/f/'+SEND.id,{method:'POST',headers:{'Accept':'application/json','Content-Type':'application/json'},body:JSON.stringify({_subject:`Фабрика погоды: ${t[1]} — ${screenName()}`,type:t[1],screen:screenName(),element:pick?pick.label:'',link:link(),name,message:text,full:body})});
    if(!r.ok)throw 0}catch(e){btn.disabled=false;btn.textContent='Отправить донесение';err.textContent='Не получилось отправить: проверьте связь и попробуйте ещё раз. Текст сохранён.';err.hidden=false;return}}
- else if(SEND.mode==='telegram')window.open('https://t.me/'+SEND.user+'?text='+encodeURIComponent(body),'_blank');
+ else if(SEND.mode==='telegram'){window.open('https://t.me/'+SEND.user+'?text='+encodeURIComponent(body),'_blank');navigator.clipboard&&navigator.clipboard.writeText(body).catch(()=>{})}
  else if(SEND.mode==='mailto')location.href='mailto:'+SEND.to+'?subject='+encodeURIComponent('Фабрика погоды: '+t[1])+'&body='+encodeURIComponent(body);
  else if(SEND.mode==='github')window.open('https://github.com/'+SEND.repo+'/issues/new?title='+encodeURIComponent(`${t[1]}: ${screenName()}`)+'&body='+encodeURIComponent(body),'_blank');
  else{try{await navigator.clipboard.writeText(body)}catch(e){}}
@@ -152,7 +152,7 @@ function reward(type,text,name,body){const s=load(),before=rankOf(s.n);
  if(Object.keys(s.pages).length>=3)add('pages');if(TYPES.every(x=>s.types[x[0]]))add('all4');
  save(s);const after=rankOf(s.n),up=after&&after!==before;
  const m=MEDALS.filter(x=>earned.includes(x[0]));
- const copyNote=SEND.mode==='copy'?`<div class="fb-copy"><p>Текст донесения скопирован. Отправка прямо из приложения скоро заработает.</p><textarea readonly rows="5" aria-label="Текст донесения">${esc(body)}</textarea></div>`:'';
+ const copyNote=SEND.mode==='telegram'?`<div class="fb-copy"><p>Открылся Телеграм с готовым сообщением: нажмите в нём «Отправить». Текст на всякий случай скопирован.</p></div>`:SEND.mode==='copy'?`<div class="fb-copy"><p>Текст донесения скопирован. Отправка прямо из приложения скоро заработает.</p><textarea readonly rows="5" aria-label="Текст донесения">${esc(body)}</textarea></div>`:'';
  form.innerHTML=`<div class="sh-hd"><div><h3>Донесение принято!</h3><div class="sh-sub">${name?esc(name)+', с':'С'}пасибо: каждое донесение делает «Фабрику погоды» лучше.</div></div><button type="button" class="sh-x" aria-label="Закрыть"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
  ${up?`<div class="fb-award big">${medalSvg('🎖️','pop')}<div><div class="fb-lbl">Новое звание</div><b>${esc(after[1])}</b><span>${esc(after[2])}</span></div></div>`:''}
  ${m.map((x,i)=>`<div class="fb-award" style="--d:${(i+(up?1:0))*0.25}s">${medalSvg(x[2],'pop')}<div><div class="fb-lbl">Медаль</div><b>${esc(x[1])}</b><span>${esc(x[3])}</span></div></div>`).join('')}
