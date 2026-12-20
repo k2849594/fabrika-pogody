@@ -24,3 +24,8 @@ body{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
 .av .bdg svg{width:16px;height:16px;fill:currentColor}
 .av0{--avc:#1f9d55}.av1{--avc:#c98a00}.av2{--avc:#e5621b}.av3{--avc:#d11f3a}
 @media(prefers-color-scheme:dark){.av1{--avc:#f0b429}.av2{--avc:#ff8a4c}.av3{--avc:#ff5a6e}}
+.subnav{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:12px 0 4px;padding-bottom:2px}
+.subnav::-webkit-scrollbar{display:none}
+.subnav a{flex:none;border:2px solid rgba(255,255,255,.5);color:#fff;border-radius:999px;min-height:44px;padding:0 16px;font:600 15px "Golos Text",sans-serif;text-decoration:none;display:flex;align-items:center}
+.subnav a[aria-current]{background:#fff;color:#0e1c2b;border-color:#fff}
+.subnav a:focus-visible{outline:3px solid #ff4d2e;outline-offset:2px}

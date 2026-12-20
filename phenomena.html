@@ -35,7 +35,7 @@ nav.lv a:focus-visible{outline:3px solid var(--acc)}
 .sub button{border:2px solid rgba(255,255,255,.5);background:transparent;color:#fff;border-radius:999px;min-height:44px;padding:0 16px;font:600 15px "Golos Text",sans-serif;cursor:pointer}
 .sub button[aria-selected=true]{background:#fff;color:#0e1c2b;border-color:#fff}
 .sub button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-@media(max-width:600px){.sub{display:grid;grid-template-columns:1fr 1fr;gap:6px}.sub button{padding:0 8px;font-size:14px;line-height:1.2}}
+@media(max-width:600px){.sub{display:grid;grid-template-columns:1fr 1fr;gap:6px}.sub button{padding:0 8px;font-size:14px;line-height:1.2}.sub button:last-child:nth-child(odd){grid-column:1/-1}}
 main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;padding:12px max(4vw,16px,env(safe-area-inset-right)) 20px max(4vw,16px,env(safe-area-inset-left));max-width:1400px;margin:auto;align-items:start}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
 .left{display:flex;flex-direction:column;gap:14px}
@@ -503,8 +503,87 @@ const PR={id:'osadki',tab:'Осадки и гололёд',title:'Что вып�
   g.fillStyle='#fff';g.font='600 12px "Golos Text",sans-serif';g.fillText((ZT/1000).toFixed(1).replace('.',',')+' км',gx+6,Y(ZT)+40)}
 };
 
+// ================= ГРОЗА =================
+const GR={id:'groza',tab:'Гроза, шквал и смерч',title:'Гроза под заказ',intro:'Для грозы нужны три вещи: влага, неустойчивость и подъём. А сдвиг ветра с высотой решает, какой она станет: короткой одиночкой или вращающейся суперячейкой.',
+ ctr:[
+  {k:'T',t:'range',l:'Температура у земли',min:5,max:40,st:1,u:' °C',v:28,fmt:sg},
+  {k:'RH',t:'range',l:'Влажность у земли',min:15,max:100,st:1,u:'%',v:60},
+  {k:'cape',t:'range',l:'Неустойчивость (CAPE)',min:0,max:4500,st:100,u:' Дж/кг',v:1200,hint:'Энергия, которую получает всплывающий пузырь. Больше 1000 — грозы, больше 2500 — очень сильные'},
+  {k:'sh',t:'range',l:'Сдвиг ветра от земли до 6 км',min:0,max:40,st:1,u:' м/с',v:8,hint:'Насколько ветер на высоте сильнее ветра у земли'},
+  {k:'front',t:'toggle',l:'Подъём на холодном фронте',v:false},
+  {k:'dry',t:'toggle',l:'Сухой воздух на средних высотах',v:false},
+  {k:'veer',t:'toggle',l:'Ветер у земли поворачивает с высотой',v:false}],
+ types:[
+  {id:'single',n:'Одноячейковая гроза',lat:'Внутримассовая, «тепловая»',p:{T:28,RH:60,cape:1200,sh:5,front:false,dry:false,veer:false},
+   c:'Одна башня кучево-дождевого облака живёт 30–60 минут: растёт, проливается ливнем и сама себя гасит, потому что холодный нисходящий поток перекрывает ей приток тёплого воздуха.',
+   u:'Летний день, прогрев, CAPE 500–1500 Дж/кг и слабый ветер на высоте (сдвиг меньше 10 м/с).'},
+  {id:'multi',n:'Многоячейковая гроза',lat:'Кластер ячеек',p:{T:29,RH:62,cape:1800,sh:14,front:false,dry:false,veer:false},
+   c:'Холодный поток из старой ячейки поднимает тёплый воздух рядом, и там рождается новая. Гроза живёт часами и медленно ползёт, оставляя за собой ливни.',
+   u:'Умеренный сдвиг ветра 10–20 м/с и CAPE больше 800 Дж/кг.'},
+  {id:'squall',n:'Линия шквалов',lat:'Squall line',p:{T:27,RH:65,cape:1600,sh:16,front:true,dry:false,veer:false},
+   c:'Грозы выстраиваются в линию длиной в сотни километров. Впереди идёт тёмный вал облаков и шквал: ветер за минуты усиливается до 20–30 м/с, температура падает на 5–10 °C.',
+   u:'Холодный фронт или ложбина поднимают воздух вдоль линии, сдвиг ветра больше 12 м/с.'},
+  {id:'super',n:'Суперячейка',lat:'Вращающаяся гроза',p:{T:31,RH:62,cape:3000,sh:26,front:false,dry:false,veer:false},
+   c:'Самая мощная гроза: восходящий поток вращается (мезоциклон), вершина пробивает тропопаузу куполом. Живёт часами, даёт крупный град, шквалы и смерчи.',
+   u:'Сильная неустойчивость (CAPE больше 1500) и сильный сдвиг ветра, больше 20 м/с.'},
+  {id:'tornado',n:'Смерч',lat:'Торнадо',p:{T:30,RH:80,cape:3000,sh:28,front:false,dry:false,veer:true},
+   c:'Вращение мезоциклона опускается к земле и стягивается в узкую воронку. Ветер в смерче до 100 м/с и больше, ширина от десятков метров до километра.',
+   u:'Суперячейка, низкое основание облаков (влажно у земли) и ветер у земли, поворачивающий с высотой.'},
+  {id:'hail',n:'Крупный град',lat:'Градины больше 2 см',p:{T:27,RH:55,cape:2800,sh:20,front:false,dry:false,veer:false},
+   c:'Мощный восходящий поток долго держит ледяные зародыши в облаке, и они обрастают слоями льда, как луковица. Чем сильнее поток, тем крупнее град.',
+   u:'CAPE больше 2000 Дж/кг и сдвиг ветра больше 15 м/с, высокая верхняя граница облака.'},
+  {id:'downburst',n:'Микропорыв',lat:'Нисходящий порыв, downburst',p:{T:33,RH:35,cape:1500,sh:8,front:false,dry:true,veer:false},
+   c:'Дождь испаряется в сухом воздухе, охлаждает его, и тяжёлый холодный воздух обрушивается вниз со скоростью до 30 м/с, растекаясь у земли во все стороны.',
+   u:'Сухой воздух на средних высотах, высокое основание облаков (жарко и сухо у земли).'},
+  {id:'dry',n:'Сухая гроза',lat:'Молнии без дождя',p:{T:36,RH:18,cape:900,sh:6,front:false,dry:true,veer:false},
+   c:'Основание облака так высоко, что дождь испаряется по пути и видны только полосы падения (вирга). Молнии бьют в сухую землю и поджигают леса.',
+   u:'Очень сухо и жарко у земли: основание облаков выше 2,5–3 км, но неустойчивость есть.'}],
+ calc(v){const Td=dew(v.T,v.RH),lcl=125*(v.T-Td),top=cl(6000+v.cape*2.4,6000,16500),w=Math.sqrt(2*v.cape)*.55;
+  if(v.cape<300||lcl>4200){return{name:'Грозы нет',lat:v.cape<300?'Мало неустойчивости':'Слишком сухо',text:v.cape<300?'Пузыри всплывают слабо: вырастут только кучевые облака, до грозы им не хватает энергии.':'Основание облаков слишком высоко: пузыри не успевают насытиться влагой.',facts:[['CAPE',f0(v.cape)+' Дж/кг'],['Основание облаков',f0(lcl)+' м']],found:[],m:{org:null,lcl,top,v}}}
+  const org=v.front&&v.sh>=10?'squall':v.sh>=20&&v.cape>=1500?'super':v.sh>=10&&v.cape>=800?'multi':'single';
+  const found=[org];
+  if(org==='super'&&lcl<1200&&v.veer)found.push('tornado');
+  if(v.cape>=2000&&v.sh>=15)found.push('hail');
+  if(v.dry&&lcl>=1200)found.push('downburst');
+  if(lcl>=2500)found.push('dry');
+  if(this.focus&&found.includes(this.focus))found.sort((a,b)=>(b===this.focus)-(a===this.focus));
+  const hs=v.cape>=2000&&v.sh>=15?(v.cape>=3000?'4–7 см':'2–4 см'):v.cape>=1200?'мелкий, до 1 см':'нет';
+  const life={single:'30–60 минут',multi:'несколько часов',squall:'6–12 часов',super:'2–6 часов'}[org];
+  const ty=this.types.find(t=>t.id===found[0]);
+  let text=ty.c.split('. ')[0]+'.';if(found.length>1)text+=' А ещё: '+found.slice(1).map(i=>this.types.find(t=>t.id===i).n.toLowerCase()).join(', ')+'.';
+  return{name:ty.n,lat:ty.lat,text,facts:[['Вершина',(top/1000).toFixed(1).replace('.',',')+' км'],['Основание',f0(lcl)+' м'],['Восходящий поток',f0(w)+' м/с'],['Град',hs],['Живёт',life]],found,m:{org,lcl,top,v,found}}},
+ draw(g,W,H,R,t){const m=R.m,v=m.v,ZM=17000,Y=z=>H-16-z/ZM*(H-26),L=40;
+  const dark=m.org!=null;const sky=g.createLinearGradient(0,0,0,H);sky.addColorStop(0,dark?'#304058':'#3f86d2');sky.addColorStop(1,dark?'#8d98a6':'#cfe7fa');g.fillStyle=sky;g.fillRect(0,0,W,H);
+  g.font='600 12px "Golos Text",sans-serif';g.fillStyle='rgba(255,255,255,.85)';for(let z=0;z<=16;z+=4)g.fillText(z+' км',6,Y(z*1000)+4);
+  g.strokeStyle='rgba(255,255,255,.35)';g.setLineDash([5,5]);g.beginPath();g.moveTo(L,Y(11500));g.lineTo(W,Y(11500));g.stroke();g.setLineDash([]);g.fillText('тропопауза',W-80,Y(11500)-5);
+  const gy=Y(0);g.fillStyle=v.T>=34&&v.RH<30?'#b39a62':'#4f7a3c';g.fillRect(0,gy,W,H-gy);
+  const puff=(x,y,r,c)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill()};
+  if(!m.org){for(let c=0;c<3;c++){const cx=W*(.25+c*.25),zb=Y(Math.min(m.lcl,4000)),h=Math.max(20,(v.cape/300)*30);for(let i=0;i<7;i++)puff(cx+(rnd(c*7+i)-.5)*50,zb-i/6*h-8,18,'#fff')}return}
+  const cell=(cx,sc,top,anv,tilt,col)=>{const zb=Y(cl(m.lcl,1800,4500)),zt=Y(top*sc),w=W*.17*sc;
+   if(anv){g.fillStyle='#eef1f5';g.beginPath();g.moveTo(cx-w*.8,zt+8);g.quadraticCurveTo(cx+tilt*.3,zt-16,cx+w*.8+tilt*1.6,zt+2);g.lineTo(cx+w*.5+tilt*.6,zt+30);g.lineTo(cx-w*.5,zt+30);g.fill()}
+   for(let i=0;i<40;i++){const f=i/39;puff(cx+(rnd(i+cx)-.5)*w*.75+tilt*f*.4,zb-f*(zb-zt-14)-w*.18,w*.3*(1-f*.3),f<.15?'#9aa4b2':col)}
+   return{zb,w}};
+  const tilt=v.sh*2.2,rainC='rgba(60,80,120,.7)';
+  const rain=(x0,x1,ytop,ybot,n,c=rainC)=>{g.strokeStyle=c;g.lineWidth=1.3;for(let i=0;i<n;i++){const x=x0+rnd(i+x0)*(x1-x0),y=ytop+((rnd(i+1)*500+t*220)%(ybot-ytop));g.beginPath();g.moveTo(x,y);g.lineTo(x-2,y+9);g.stroke()}};
+  const dry=m.found.includes('dry');
+  let main;
+  if(m.org==='single'){main=cell(W*.45,1,m.top,m.top>9000,tilt,'#f4f6f9')}
+  else if(m.org==='multi'){cell(W*.25,.6,m.top,false,tilt,'#dfe4ea');cell(W*.68,.75,m.top,false,tilt,'#f4f6f9');main=cell(W*.45,1,m.top,true,tilt,'#f4f6f9')}
+  else if(m.org==='squall'){for(let i=0;i<5;i++)cell(W*(.12+i*.19),.8+rnd(i)*.2,m.top,i===2,tilt,'#eef1f5');main={zb:Y(cl(m.lcl,1800,4500)),w:W*.13};
+   g.fillStyle='#5b6676';g.beginPath();g.moveTo(0,main.zb+4);for(let x=0;x<=W;x+=20)g.lineTo(x,main.zb+16+Math.sin(x*.05)*4);g.lineTo(W,main.zb-6);g.lineTo(0,main.zb-6);g.fill();g.fillStyle='#fff';g.fillText('вал шквала',W*.04,main.zb+34)}
+  else{main=cell(W*.42,1.1,m.top,true,tilt,'#f4f6f9');g.fillStyle='#f4f6f9';g.beginPath();g.arc(W*.42+tilt*.4,Y(m.top*1.1)-4,W*.05,Math.PI,0);g.fill();
+   g.strokeStyle='#ff4d2e';g.lineWidth=2.5;g.beginPath();g.ellipse(W*.42,Y(6000),W*.07,10,0,t*2%6.28,t*2%6.28+4.5);g.stroke();g.fillStyle='#fff';g.fillText('мезоциклон',W*.42+W*.08,Y(6000)+4)}
+  const zb=main.zb,cx=m.org==='squall'?W*.5:W*.42;
+  if(!dry)rain(cx-W*.08,cx+W*.08,zb,gy,60);else{g.strokeStyle='rgba(90,110,150,.5)';g.lineWidth=1.3;for(let i=0;i<30;i++){const x=cx-W*.08+rnd(i)*W*.16,l=(gy-zb)*.45;g.beginPath();g.moveTo(x,zb);g.lineTo(x-4,zb+l*(.6+rnd(i+2)*.4));g.stroke()}g.fillStyle='#fff';g.fillText('вирга: дождь испаряется',cx+W*.09,zb+30)}
+  if(m.found.includes('hail')){g.fillStyle='#fff';g.strokeStyle='#7aa7d0';for(let i=0;i<14;i++){const x=cx+W*.05+rnd(i+40)*W*.12,y=zb+((rnd(i)*300+t*260)%(gy-zb));g.beginPath();g.arc(x,y,3.5,0,7);g.fill();g.stroke()}}
+  if(m.found.includes('tornado')){const tx=cx-W*.06;g.fillStyle='rgba(90,96,108,.92)';g.beginPath();g.moveTo(tx-W*.05,zb);g.quadraticCurveTo(tx-6+Math.sin(t*3)*5,(zb+gy)/2,tx-3+Math.sin(t*4)*4,gy);g.lineTo(tx+3+Math.sin(t*4)*4,gy);g.quadraticCurveTo(tx+6+Math.sin(t*3)*5,(zb+gy)/2,tx+W*.05,zb);g.fill();
+   g.fillStyle='rgba(140,120,90,.7)';for(let i=0;i<10;i++){const a=t*4+i;g.beginPath();g.arc(tx+Math.cos(a)*16,gy-4-Math.abs(Math.sin(a))*8,3,0,7);g.fill()}}
+  if(m.found.includes('downburst')){g.strokeStyle='#ff4d2e';g.lineWidth=3;const x=cx+W*.02;g.beginPath();g.moveTo(x,zb+20);g.lineTo(x,gy-18);g.stroke();for(const s of[-1,1]){g.beginPath();g.moveTo(x,gy-14);g.quadraticCurveTo(x+s*10,gy-4,x+s*W*.14,gy-6);g.stroke();g.beginPath();g.moveTo(x+s*W*.14,gy-6);g.lineTo(x+s*(W*.14-9),gy-12);g.stroke()}}
+  if(Math.floor(t*1.2)%3===0){g.strokeStyle='#fff7a0';g.lineWidth=2.5;g.beginPath();let x=cx+W*.03,y=zb+4;g.moveTo(x,y);while(y<gy){x+=(rnd(y+Math.floor(t))-.5)*22;y+=16;g.lineTo(x,y)}g.stroke()}}
+};
+
 // ================= ДВИЖОК =================
-const K=[MT,FG,CL,PR],TOTAL=K.reduce((s,k)=>s+k.types.length,0);
+const K=[MT,FG,CL,PR,GR],TOTAL=K.reduce((s,k)=>s+k.types.length,0);
 let S={tab:'gory',found:{},vals:{}};
 try{Object.assign(S,JSON.parse(localStorage.getItem('wf3-v1'))||{})}catch(e){}
 const save=()=>{try{localStorage.setItem('wf3-v1',JSON.stringify(S))}catch(e){}};
