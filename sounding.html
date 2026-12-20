@@ -39,6 +39,7 @@
       <div class="scene">
         <canvas id="cv" role="img" aria-label="Профиль атмосферы"></canvas>
         <div class="res" aria-live="polite">
+          <p class="taphint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11V5a2 2 0 0 1 4 0v5"/><path d="M13 10a2 2 0 0 1 4 0v1a2 2 0 0 1 4 0v4a6 6 0 0 1-6 6h-2a6 6 0 0 1-5-2.7L5 15a2 2 0 0 1 3.4-2.1L9 14"/></svg>Нажмите на профиль на нужной высоте, чтобы узнать, что там происходит</p>
           <div class="legend"><span><i style="background:#ff5a3c"></i>температура</span><span><i style="background:#29c26a"></i>точка росы</span><span><i style="background:#ffb020"></i>всплывающий пузырь</span><span><i style="background:#4aa3ff"></i>обледенение</span><span><i style="background:#ff4d2e"></i>болтанка</span></div>
           <h2 id="pName"></h2>
           <p id="pText"></p>
@@ -136,6 +137,17 @@ function draw(t=0){if(!W)return;const gx=W*.66,Y=z=>H-14-z/ZT*(H-24),X=T=>8+(T+6
  g.strokeStyle='rgba(255,255,255,.5)';g.setLineDash([3,3]);g.beginPath();g.moveTo(0,py);g.lineTo(cx0,py);g.stroke();g.setLineDash([]);
  g.fillStyle='#3f5f34';g.fillRect(0,H-14,W,14)}
 const IC=['нет','слабое','умеренное','сильное'],TU=['нет','слабая','умеренная','сильная'];
+// Нажатие на профиль: что происходит на этой высоте
+cv.addEventListener('click',e=>{if(!R||!window.AVIA)return;const r=cv.getBoundingClientRect(),y=e.clientY-r.top,z=Math.max(0,Math.min(ZT,(H-14-y)/(H-24)*ZT)),h=HZ[Math.max(0,Math.min(HZ.length-1,Math.round(z/250)))];
+ const it=[];
+ if(h.fog)it.push('<p><b>Туман у земли.</b> Видимость меньше 1 км, посадка только по приборам или ожидание.</p>');
+ if(h.cloud)it.push(h.cv?'<p><b>Кучевое облако.</b> Воздух поднимается сам: внутри болтанка, при минусе обледенение, мощные облака растут в грозу.</p>':'<p><b>Слоистое облако.</b> Воздух насыщен: полёт по приборам, при минусе обледенение.</p>');
+ if(h.ice)it.push(`<p><b>Обледенение: ${IC[h.ice]}.</b> Переохлаждённые капли при температуре от 0 до −20 °C намерзают на крыло и оперение.</p>`);
+ if(h.tur)it.push(`<p><b>Болтанка: ${TU[h.tur]}${h.tw?' ('+h.tw+')':''}.</b> Пассажиров просят пристегнуться, при сильной меняют эшелон.</p>`);
+ if(R.fz!==null&&Math.abs(R.fz-z)<400)it.push('<p><b>Уровень замерзания (0 °C).</b> Выше него капли переохлаждены, ниже снег тает в дождь.</p>');
+ if(!it.length)it.push('<p>На этой высоте облаков, обледенения и болтанки нет: спокойный полёт.</p>');
+ AVIA.sheet({title:'Высота '+(Math.round(z/100)*100).toLocaleString('ru-RU')+' м',sub:'Температура '+sg(h.T)+' °C',html:it.join(''),key:h.cv?'oblaka:cu':null})});
+cv.style.cursor='pointer';
 function update(){R=prof();HZ=hazards(R);
  const h=HZ[Math.round(V.zp/250)],e=R.env[Math.round(V.zp/DZ)];
  let name,text;

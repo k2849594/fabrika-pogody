@@ -176,6 +176,15 @@ function draw(){
  svg.querySelectorAll('text.lab').forEach(t=>{try{const b=t.getBBox(),m=3*u,x=+t.getAttribute('x');
   if(b.x<v[0]+m)t.setAttribute('x',x+(v[0]+m-b.x));else if(b.x+b.width>v[0]+v[2]-m)t.setAttribute('x',x-(b.x+b.width-(v[0]+v[2]-m)));
   if(b.y+b.height>v[1]+v[3]-m)t.setAttribute('y',+t.getAttribute('y')-(b.y+b.height-(v[1]+v[3]-m)))}catch(e){}});
+ // подписи не должны лежать на линиях, значках и друг на друге: сдвигаем на свободное место
+ try{const P=[],B=[];objL.querySelectorAll('path,polyline,line').forEach(p=>{const f=p.getAttribute('fill');if(f&&f!=='none')return;try{const L=p.getTotalLength(),st=Math.max(2*u,L/400);for(let d=0;d<=L;d+=st){const q=p.getPointAtLength(d);P.push([q.x,q.y])}}catch(e){}});
+  objL.querySelectorAll('circle').forEach(c=>{try{const b=c.getBBox();if(b.width<40*u)B.push(b)}catch(e){}});
+  const hitB=(a,b)=>a.x<b.x+b.width&&b.x<a.x+a.width&&a.y<b.y+b.height&&b.y<a.y+a.height;
+  const done=[];svg.querySelectorAll('text.glab').forEach(t=>{try{done.push(t.getBBox())}catch(e){}});for(const t of svg.querySelectorAll('text.lab')){const b0=t.getBBox(),x0=+t.getAttribute('x'),y0=+t.getAttribute('y'),h=b0.height,w=b0.width;let ok=null;
+   for(const pass of[0,1]){if(ok)break;for(const[dx,dy]of[[0,0],[0,-h*.9],[0,h*.9],[0,-h*1.8],[0,h*1.8],[w*.35,0],[-w*.35,0],[w*.35,-h*.9],[-w*.35,-h*.9],[w*.35,h*.9],[-w*.35,h*.9],[0,-h*2.7],[0,h*2.7]]){
+    const b={x:b0.x+dx-u,y:b0.y+dy-u,width:w+2*u,height:h+2*u};if(b.x<v[0]||b.x+b.width>v[0]+v[2]||b.y<v[1]||b.y+b.height>v[1]+v[3])continue;
+    if(done.some(d=>hitB(d,b))||B.some(d=>hitB(d,b))||!pass&&P.some(([px,py])=>px>b.x&&px<b.x+b.width&&py>b.y&&py<b.y+b.height))continue;ok=[dx,dy,b];break}}
+   if(ok){t.setAttribute('x',x0+ok[0]);t.setAttribute('y',y0+ok[1]);done.push(ok[2])}else done.push(b0)}}catch(e){}
  if(r.wide){const h=document.createElement('span');h.className='hint';h.textContent='Карту можно листать вбок →';w.prepend(h)}
  mark()}
 

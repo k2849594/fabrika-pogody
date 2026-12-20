@@ -49,7 +49,8 @@
 .lgd .av0 i{background:light-dark(#d4eedd,#1d3d2b)}
 .note{background:var(--chip);border-radius:12px;padding:10px 12px;font-size:15px;min-height:48px}
 .big{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px}
-.big div{background:var(--chip);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:6px}
+.big>div{background:var(--chip);border-radius:14px;padding:12px;display:grid;grid-template-rows:subgrid;grid-row:span 3;gap:6px}
+.big nav{align-self:end}
 .big h4{margin:0;font:400 17px/1.2 "Russo One",sans-serif}
 .big p{margin:0;font-size:15px}
 .big nav{display:flex;flex-wrap:wrap;gap:6px}

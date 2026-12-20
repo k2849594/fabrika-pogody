@@ -33,15 +33,20 @@ h1{font:400 clamp(32px,6vw,56px)/1.05 "Russo One",sans-serif;margin:0}
 .bar i{display:block;height:100%;background:#fff;border-radius:6px}
 h2{color:#fff;font:400 24px "Russo One",sans-serif;margin:26px 0 12px}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}
-.card{background:var(--panel);border-radius:20px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 10px 30px rgba(0,0,0,.18);text-decoration:none;color:var(--ink)}
+.card{background:var(--panel);border-radius:20px;overflow:hidden;display:grid;grid-template-rows:subgrid;grid-row:span 5;row-gap:0;padding-bottom:16px;box-shadow:0 10px 30px rgba(0,0,0,.18);text-decoration:none;color:var(--ink)}
 .card:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
 .card .pic{height:110px;position:relative;display:flex;align-items:flex-end;padding:12px 16px;color:#fff}
 .card .pic span{font:600 13px "Golos Text",sans-serif;background:rgba(0,0,0,.28);border-radius:8px;padding:2px 8px}
 .card .pic svg{position:absolute;right:14px;top:12px;width:84px;height:84px;opacity:.95}
-.card .bd{padding:14px 16px 16px;display:flex;flex-direction:column;gap:8px;flex:1}
+.card .bd{display:contents}
+.card .bd>*{margin-inline:16px!important}
+.card h3{padding-top:14px}
+.card .bd>p{margin-top:8px!important}
+.card .subs{margin-top:10px!important;align-self:start;grid-row:4}
+.card .meta{grid-row:5}
 .card h3{margin:0;font:400 21px/1.15 "Russo One",sans-serif}
 .card p{margin:0;color:var(--soft);font-size:15px}
-.card .meta{display:flex;align-items:center;gap:10px;margin-top:auto;padding-top:6px;font-size:14px;font-weight:600}
+.card .meta{display:flex;align-items:center;gap:10px;align-self:end;padding-top:12px;font-size:14px;font-weight:600}
 .card .meta .bar{flex:1;background:var(--chip);height:8px}
 .card .meta .bar i{background:var(--acc)}
 .subs{display:flex;flex-wrap:wrap;gap:6px}
@@ -56,7 +61,7 @@ h2{color:#fff;font:400 24px "Russo One",sans-serif;margin:26px 0 12px}
   <div class="hero">
     <h1>Фабрика погоды</h1>
     <p>Собирайте погоду из температуры, влажности, давления и ветра, двигайте циклоны по карте, разбирайтесь, откуда берутся туманы и облака, и узнавайте, чем каждое явление грозит самолётам.</p>
-    <div class="prog"><div class="top"><span>Открыто явлений</span><span><b id="pAll">0</b> из <span id="pTot">69</span></span></div><div class="bar"><i id="pBar" style="width:0"></i></div></div>
+    <div class="prog"><div class="top"><span>Открыто явлений</span><span><b id="pAll">0</b> из <span id="pTot">112</span></span></div><div class="bar"><i id="pBar" style="width:0"></i></div></div>
   </div>
 
   <h2>Играть</h2>
@@ -71,18 +76,18 @@ h2{color:#fff;font:400 24px "Russo One",sans-serif;margin:26px 0 12px}
         <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.4"><circle cx="12" cy="12" r="9"/><path d="M12 5a7 7 0 1 0 7 7" stroke="#ff8a7a"/><path d="M12 8.5a3.5 3.5 0 1 0 3.5 3.5" stroke="#ff8a7a"/><text x="10" y="14.5" font-size="6" fill="#ff8a7a" stroke="none" font-family="sans-serif">Н</text></svg></div>
       <div class="bd"><h3>Погода континента</h3><p>Синоптическая карта: циклоны, антициклоны, фронты, седловины. Запустите время и смотрите, как живёт атмосфера.</p>
         <div class="meta"><div class="bar"><i id="b2"></i></div><span id="t2">0 из 11</span></div></div></a>
-    <a class="card" href="continents.html">
-      <div class="pic" style="background:linear-gradient(160deg,#2f9a6a,#14583a)"><span>Континенты</span>
-        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.4"><circle cx="12" cy="12" r="9"/><path d="M7 7c2 0 3 1 3 3s-2 2-2 4 1 3 0 4M14 4c0 2 1 3 3 3s2 2 1 4-3 2-3 5" fill="none"/><path d="M3 12h18" stroke-dasharray="2 2" stroke="#ffb03b"/></svg></div>
-      <div class="bd"><h3>Погода континентов</h3><p>Карты девяти регионов в январе и июле: Европа, Сибирь, муссоны Азии, обе Америки, Африка, Австралия, Антарктида и тропики. Плюс сравнение и викторина.</p>
+    <div class="card">
+      <a class="pic" href="continents.html" style="background:linear-gradient(160deg,#2f9a6a,#14583a);text-decoration:none"><span>Континенты</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.4"><circle cx="12" cy="12" r="9"/><path d="M7 7c2 0 3 1 3 3s-2 2-2 4 1 3 0 4M14 4c0 2 1 3 3 3s2 2 1 4-3 2-3 5" fill="none"/><path d="M3 12h18" stroke-dasharray="2 2" stroke="#ffb03b"/></svg></a>
+      <div class="bd"><h3><a href="continents.html" style="color:inherit;text-decoration:none">Погода континентов</a></h3><p>Карты девяти регионов в январе и июле: Европа, Сибирь, муссоны Азии, обе Америки, Африка, Австралия, Антарктида и тропики. Плюс сравнение и викторина.</p>
         <div class="subs"><a href="continents.html">Карты регионов</a><a href="compare.html">Сравнение континентов</a></div>
-        <div class="meta"><div class="bar"><i id="b5"></i></div><span id="t5">0 из 27</span></div></div></a>
+        <div class="meta"><div class="bar"><i id="b5"></i></div><span id="t5">0 из 27</span></div></div></div>
     <div class="card">
       <a class="pic" href="phenomena.html" style="background:linear-gradient(160deg,#6c8fb8,#3b5577);text-decoration:none"><span>Мастерская</span>
         <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"><path d="M2 20l6-9 3 4 3-6 8 11z" fill="#5f7f4c"/><ellipse cx="15" cy="5" rx="5" ry="1.4" fill="#fff"/></svg></a>
       <div class="bd"><h3><a href="phenomena.html" style="color:inherit;text-decoration:none">Мастерская явлений</a></h3><p>Пять мини-конструкторов: подбирайте условия и смотрите, какое явление получится.</p>
         <div class="subs"><a href="phenomena.html#gory">Горы и турбулентность</a><a href="phenomena.html#tuman">Туманы</a><a href="phenomena.html#oblaka">Облака</a><a href="phenomena.html#osadki">Осадки и гололёд</a><a href="phenomena.html#groza">Гроза, шквал и смерч</a></div>
-        <div class="meta"><div class="bar"><i id="b3"></i></div><span id="t3">0 из 42</span></div></div></div>
+        <div class="meta"><div class="bar"><i id="b3"></i></div><span id="t3">0 из 85</span></div></div></div>
   </div>
 
   <h2>Для пилотов</h2>
@@ -98,7 +103,7 @@ h2{color:#fff;font:400 24px "Russo One",sans-serif;margin:26px 0 12px}
       <div class="bd"><h3>METAR и TAF</h3><p>Соберите погоду и увидите её авиационную сводку. Викторина «Расшифруй» и разбор прогнозов TAF.</p></div></a>
     <a class="card" href="sounding.html">
       <div class="pic" style="background:linear-gradient(160deg,#3a6aa0,#173052)"><span>Профиль</span>
-        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><path d="M16 22L6 2" stroke="#ff5a3c"/><path d="M12 22L3 2" stroke="#29c26a"/></svg></div>
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.3" stroke-linecap="round"><path d="M4 22V2.5M2.5 4.5 4 2.5l1.5 2"/><path d="M4 8h2M4 13h2M4 18h2"/><ellipse cx="15" cy="6" rx="4" ry="4.3" fill="#fff" stroke="none"/><path d="M15 10.3v4.2" stroke-width=".9"/><rect x="13.4" y="14.5" width="3.2" height="2.4" rx=".5" fill="#ffd166" stroke="none"/><path d="M15 18.6v3.4" stroke-dasharray="1 1.4" stroke-width="1"/></svg></div>
       <div class="bd"><h3>Атмосфера по вертикали</h3><p>Профиль радиозонда: где облака, обледенение, болтанка и уровень замерзания. Выберите безопасный эшелон.</p></div></a>
     <a class="card" href="aviation.html">
       <div class="pic" style="background:linear-gradient(160deg,#e5621b,#a0361a)"><span>Справочник</span>
@@ -113,10 +118,10 @@ h2{color:#fff;font:400 24px "Russo One",sans-serif;margin:26px 0 12px}
 const $=id=>document.getElementById(id),get=k=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch(e){return{}}};
 const a=(get('wf-v1').found||[]).length,b=(get('wf2-v1').found||[]).length,c=Object.keys(get('wf3-v1').found||{}).length;
 const set=(i,n,t)=>{$('b'+i).style.width=(100*n/t)+'%';$('t'+i).textContent=n+' из '+t};
-set(1,a,16);set(2,b,11);set(3,c,42);
+set(1,a,16);set(2,b,11);set(3,c,85);
 const kd=Object.keys(get('wf-kont').done||{}).length;$('b5').style.width=(100*kd/27)+'%';$('t5').textContent=kd+' из 27';
 const st=Object.values(get('wf-route').done||{}).reduce((x,y)=>x+y,0);$('b4').style.width=(100*st/15)+'%';$('t4').textContent=st+' из 15 ★';
-$('pAll').textContent=a+b+c;$('pBar').style.width=(100*(a+b+c)/69)+'%';
+$('pAll').textContent=a+b+c;$('pBar').style.width=(100*(a+b+c)/112)+'%';
 try{if('serviceWorker' in navigator&&window.top===window&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 }
 </script>
