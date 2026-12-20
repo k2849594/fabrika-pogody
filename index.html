@@ -56,7 +56,7 @@ h2{color:#fff;font:400 24px "Russo One",sans-serif;margin:26px 0 12px}
   <div class="hero">
     <h1>Фабрика погоды</h1>
     <p>Собирайте погоду из температуры, влажности, давления и ветра, двигайте циклоны по карте, разбирайтесь, откуда берутся туманы и облака, и узнавайте, чем каждое явление грозит самолётам.</p>
-    <div class="prog"><div class="top"><span>Открыто явлений</span><span><b id="pAll">0</b> из <span id="pTot">61</span></span></div><div class="bar"><i id="pBar" style="width:0"></i></div></div>
+    <div class="prog"><div class="top"><span>Открыто явлений</span><span><b id="pAll">0</b> из <span id="pTot">69</span></span></div><div class="bar"><i id="pBar" style="width:0"></i></div></div>
   </div>
 
   <h2>Играть</h2>
@@ -74,17 +74,30 @@ h2{color:#fff;font:400 24px "Russo One",sans-serif;margin:26px 0 12px}
     <div class="card">
       <a class="pic" href="phenomena.html" style="background:linear-gradient(160deg,#6c8fb8,#3b5577);text-decoration:none"><span>Мастерская</span>
         <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"><path d="M2 20l6-9 3 4 3-6 8 11z" fill="#5f7f4c"/><ellipse cx="15" cy="5" rx="5" ry="1.4" fill="#fff"/></svg></a>
-      <div class="bd"><h3><a href="phenomena.html" style="color:inherit;text-decoration:none">Мастерская явлений</a></h3><p>Четыре мини-конструктора: подбирайте условия и смотрите, какое явление получится.</p>
-        <div class="subs"><a href="phenomena.html#gory">Горы и турбулентность</a><a href="phenomena.html#tuman">Туманы</a><a href="phenomena.html#oblaka">Облака</a><a href="phenomena.html#osadki">Осадки и гололёд</a></div>
-        <div class="meta"><div class="bar"><i id="b3"></i></div><span id="t3">0 из 34</span></div></div></div>
+      <div class="bd"><h3><a href="phenomena.html" style="color:inherit;text-decoration:none">Мастерская явлений</a></h3><p>Пять мини-конструкторов: подбирайте условия и смотрите, какое явление получится.</p>
+        <div class="subs"><a href="phenomena.html#gory">Горы и турбулентность</a><a href="phenomena.html#tuman">Туманы</a><a href="phenomena.html#oblaka">Облака</a><a href="phenomena.html#osadki">Осадки и гололёд</a><a href="phenomena.html#groza">Гроза, шквал и смерч</a></div>
+        <div class="meta"><div class="bar"><i id="b3"></i></div><span id="t3">0 из 42</span></div></div></div>
   </div>
 
   <h2>Для пилотов</h2>
   <div class="cards">
+    <a class="card" href="route.html">
+      <div class="pic" style="background:linear-gradient(160deg,#ff7a52,#c2361b)"><span>Игра</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6" stroke-dasharray="2 2"><path d="M3 19C7 9 13 17 21 5"/><circle cx="3" cy="19" r="1.6" fill="#fff" stroke="none"/><circle cx="21" cy="5" r="1.6" fill="#fff" stroke="none"/></svg></div>
+      <div class="bd"><h3>Полёт по маршруту</h3><p>Проложите рейс через грозы, обледенение, горные волны и туман. Выберите эшелон и запасной аэродром, хватит ли топлива?</p>
+        <div class="meta"><div class="bar"><i id="b4"></i></div><span id="t4">0 из 15 ★</span></div></div></a>
+    <a class="card" href="metar.html">
+      <div class="pic" style="background:linear-gradient(160deg,#2b3f57,#0d1a29)"><span>Сводки</span>
+        <svg viewBox="0 0 24 24"><text x="1" y="14" font-size="6.5" font-family="monospace" fill="#b7f37a">METAR</text><text x="1" y="21" font-size="6.5" font-family="monospace" fill="#ffd166">TAF</text></svg></div>
+      <div class="bd"><h3>METAR и TAF</h3><p>Соберите погоду и увидите её авиационную сводку. Викторина «Расшифруй» и разбор прогнозов TAF.</p></div></a>
+    <a class="card" href="sounding.html">
+      <div class="pic" style="background:linear-gradient(160deg,#3a6aa0,#173052)"><span>Профиль</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><path d="M16 22L6 2" stroke="#ff5a3c"/><path d="M12 22L3 2" stroke="#29c26a"/></svg></div>
+      <div class="bd"><h3>Атмосфера по вертикали</h3><p>Профиль радиозонда: где облака, обледенение, болтанка и уровень замерзания. Выберите безопасный эшелон.</p></div></a>
     <a class="card" href="aviation.html">
-      <div class="pic" style="background:linear-gradient(160deg,#ff7a52,#c2361b)"><span>Справочник</span>
+      <div class="pic" style="background:linear-gradient(160deg,#e5621b,#a0361a)"><span>Справочник</span>
         <svg viewBox="0 0 24 24" fill="#fff"><path d="M21 15.5v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0v5l-8 5v2l8-2.5v5.5l-2.5 2V22l4-1 4 1v-1.5l-2.5-2V13z"/></svg></div>
-      <div class="bd"><h3>Погода и полёты</h3><p>Все 61 явление игры с оценкой опасности для самолётов: чем грозит и что делают пилоты. Фильтр по разделам и уровню опасности.</p></div></a>
+      <div class="bd"><h3>Погода и полёты</h3><p>Все явления игры с оценкой опасности для самолётов: чем грозит и что делают пилоты.</p></div></a>
   </div>
 
   <p class="how">Игра работает без интернета. Чтобы поставить её на iPhone, откройте сайт в Safari, нажмите «Поделиться», затем «На экран „Домой“».</p>
@@ -94,8 +107,9 @@ h2{color:#fff;font:400 24px "Russo One",sans-serif;margin:26px 0 12px}
 const $=id=>document.getElementById(id),get=k=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch(e){return{}}};
 const a=(get('wf-v1').found||[]).length,b=(get('wf2-v1').found||[]).length,c=Object.keys(get('wf3-v1').found||{}).length;
 const set=(i,n,t)=>{$('b'+i).style.width=(100*n/t)+'%';$('t'+i).textContent=n+' из '+t};
-set(1,a,16);set(2,b,11);set(3,c,34);
-$('pAll').textContent=a+b+c;$('pBar').style.width=(100*(a+b+c)/61)+'%';
+set(1,a,16);set(2,b,11);set(3,c,42);
+const st=Object.values(get('wf-route').done||{}).reduce((x,y)=>x+y,0);$('b4').style.width=(100*st/15)+'%';$('t4').textContent=st+' из 15 ★';
+$('pAll').textContent=a+b+c;$('pBar').style.width=(100*(a+b+c)/69)+'%';
 try{if('serviceWorker' in navigator&&window.top===window&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 }
 </script>

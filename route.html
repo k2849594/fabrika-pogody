@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Полёт по маршруту</title>
+<meta name="claude:search" content="Игра-диспетчер «Полёт по маршруту»: проложите рейс через погоду, перетаскивая точки маршрута, выберите эшелон и запасной аэродром. Обойдите грозы, зоны обледенения, горные волны и турбулентность ясного неба, учтите струйное течение, туман и запас топлива.">
+<meta name="theme-color" content="#2f7fd0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Погода">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="pilot.css">
+<link rel="stylesheet" href="app.css">
+<script src="app.js"></script>
+<style>
+.mis{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-top:12px;padding-bottom:2px}
+.mis::-webkit-scrollbar{display:none}
+.mis button{flex:none;border:2px solid rgba(255,255,255,.5);background:transparent;color:#fff;border-radius:14px;min-height:52px;padding:4px 14px;font:600 14px/1.2 "Golos Text",sans-serif;cursor:pointer;text-align:left}
+.mis button small{display:block;font-size:12px;opacity:.85;letter-spacing:1px}
+.mis button[aria-pressed=true]{background:#fff;color:#0e1c2b;border-color:#fff}
+.mis button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.scene canvas{cursor:grab}
+.metar{background:#0d1a29;color:#b7f37a;border-radius:12px;padding:10px 12px;font:600 14px/1.35 ui-monospace,Menlo,monospace;word-break:break-word}
+.hz{display:flex;flex-direction:column;gap:6px;font-size:14px}
+.hz div{background:var(--chip);border-radius:10px;padding:8px 10px}
+.fuel{height:12px;background:var(--chip);border-radius:6px;overflow:hidden;position:relative}
+.fuel i{display:block;height:100%;border-radius:6px}
+.res2{border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.ev{display:flex;flex-direction:column;gap:4px;font-size:14px}
+.ev div{padding:6px 10px;border-radius:10px;background:var(--chip)}
+.ev .f{background:light-dark(#ffe3e6,#3a1219)}.ev .w{background:light-dark(#fff3e0,#3a2a12)}.ev .o{background:light-dark(#e3f7ea,#12301e)}
+.stars{font:400 28px "Russo One",sans-serif;color:#ffb020;letter-spacing:4px}
+</style>
+</head>
+<body>
+<div data-tabbar></div>
+<div class="wrap">
+  <header>
+    <a class="brand" href="index.html">Фабрика погоды · Пилоту</a>
+    <h1>Полёт по маршруту</h1>
+    <p>Вы штурман рейса. Перетащите две белые точки маршрута, чтобы обойти опасную погоду, выберите эшелон и запасной аэродром, проверьте топливо и выпускайте самолёт.</p>
+  </header>
+  <div data-subnav></div>
+  <div class="mis" id="mis"></div>
+  <div class="main">
+    <div class="col">
+      <div class="scene">
+        <canvas id="cv" role="img" aria-label="Карта маршрута"></canvas>
+        <div class="res">
+          <div class="facts" id="facts"></div>
+          <div><div class="fuel"><i id="fuelBar"></i></div><p class="muted" id="fuelTx" style="margin-top:4px"></p></div>
+          <div class="row"><button class="btn main" id="go">Выпустить рейс</button><button class="btn" id="reset">Сбросить маршрут</button></div>
+        </div>
+      </div>
+      <div class="panel" id="result" hidden></div>
+    </div>
+    <div class="col">
+      <div class="panel">
+        <h3 id="mName"></h3>
+        <p id="mBrief" style="margin:0"></p>
+        <div class="metar" id="mMetar"></div>
+        <h3 style="font-size:17px">Предупреждения SIGMET</h3>
+        <div class="hz" id="mHz"></div>
+      </div>
+      <div class="panel">
+        <h3>План полёта</h3>
+        <label class="sl"><span>Эшелон</span><b id="flTx"></b><input type="range" id="fl" min="100" max="400" step="10"><small>Чем выше, тем меньше расход топлива, но смотрите на зоны обледенения и болтанки</small></label>
+        <div class="chips" id="alts"><span class="lb">Запасной аэродром</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+{
+const $=id=>document.getElementById(id),A=window.AVIA,cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let toastT;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2600)}
+const FLs=v=>'FL'+String(v).padStart(3,'0');
+// Карта: x 0..1, y 0..0.75; km — ширина карты в км
+const M=[
+ {n:'Обойти грозу',km:900,from:['UUEE','Москва',.1,.5],to:['UWKD','Казань',.9,.4,'METAR UWKD 201500Z 27004MPS 9999 SCT040 18/09 Q1011'],
+  alts:[['UWGG','Нижний Новгород',.55,.3],['UWWW','Самара',.85,.68]],fuel:1500,
+  brief:'Летний день. Прямо на трассе выросла мощная гроза. Пролететь сквозь неё нельзя, сверху тоже: вершина на FL450.',
+  hz:[{t:'cb',x:.5,y:.47,r:45,top:450}],land:'#7fae62'},
+ {n:'Линия шквалов',km:1100,from:['UUEE','Москва',.12,.12],to:['URRP','Ростов-на-Дону',.62,.66,'METAR URRP 201500Z 31009G15MPS 9999 BKN030 21/12 Q1009'],
+  alts:[['UUOO','Воронеж',.32,.34],['URWW','Волгоград',.88,.5]],fuel:1900,
+  brief:'Холодный фронт: поперёк маршрута стоит линия гроз. Найдите разрыв, в котором до каждой грозы будет не меньше 37 км.',
+  hz:[{t:'cb',x:.08,y:.43,r:40,top:420},{t:'cb',x:.24,y:.41,r:40,top:450},{t:'cb',x:.38,y:.4,r:36,top:430},{t:'cb',x:.68,y:.36,r:42,top:460},{t:'cb',x:.84,y:.34,r:40,top:440},{t:'cb',x:.98,y:.33,r:40,top:440}],land:'#9bb86b'},
+ {n:'Обледенение',km:800,from:['ULLI','Санкт-Петербург',.1,.15],to:['UUEE','Москва',.85,.6,'METAR UUEE 201500Z 20006MPS 6000 -SN OVC012 M03/M05 Q1002'],
+  alts:[['UUWW','Внуково',.8,.67],['UUBP','Брянск',.6,.72]],fuel:1300,
+  brief:'Зима, тёплый фронт. Над всей трассой слоистые облака с сильным обледенением. Обойти зону нельзя, выбирайте высоту.',
+  hz:[{t:'ice',x:.48,y:.38,rx:.42,ry:.3,lo:60,hi:220,sev:3}],land:'#dfe7ee'},
+ {n:'Горы и струйное течение',km:1000,from:['URSS','Сочи',.08,.3],to:['URML','Махачкала',.92,.5,'METAR URML 201500Z 11005MPS 9999 FEW040 12/04 Q1016'],
+  alts:[['URMG','Грозный',.78,.38],['URMM','Минеральные Воды',.45,.12]],fuel:1700,
+  brief:'Над Кавказом сильный ветер поперёк хребта: ниже FL180 горные волны и роторы. На FL320–FL380 сильный встречный ветер струйного течения и турбулентность ясного неба.',
+  hz:[{t:'mtw',x:.5,y:.5,rx:.36,ry:.12,hi:180,sev:3},{t:'cat',x:.55,y:.4,rx:.5,ry:.3,lo:320,hi:380}],jet:{lo:300,hi:400,f:1.3},mount:true,land:'#9bb86b'},
+ {n:'Туман в пункте назначения',km:700,from:['UUEE','Москва',.82,.66],to:['ULLI','Санкт-Петербург',.18,.16,'METAR ULLI 201500Z 00000MPS 0150 FG VV001 04/04 Q1024'],
+  alts:[['EETN','Таллин',.04,.08,true],['ULPB','Петрозаводск',.45,.04],['ULOO','Псков',.08,.4]],fuel:1150,
+  brief:'Над Финским заливом лежит адвективный туман: Пулково ниже минимума, видимость 150 м. Вылет разрешён, только если есть запасной аэродром с хорошей погодой и топливо до него.',
+  hz:[{t:'fog',x:.12,y:.12,rx:.2,ry:.12}],sea:[[0,0],[.3,0],[.28,.08],[.16,.14],[0,.16]],land:'#8fb36c'}];
+let S={done:{}};try{Object.assign(S,JSON.parse(localStorage.getItem('wf-route'))||{})}catch(e){}
+const save=()=>{try{localStorage.setItem('wf-route',JSON.stringify(S))}catch(e){}};
+let mi=S.mi||0,m,wp,fl,alt,flying=null,events=null;
+const cv=$('cv'),g=cv.getContext('2d');let W=0,H=0;
+const P=p=>[p[0]*W,p[1]*W],dkm=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])*m.km;
+const pt=a=>[a[2],a[3]];
+function path(){return[pt(m.from),...wp,pt(m.to)]}
+function plen(ps){let s=0;for(let i=1;i<ps.length;i++)s+=dkm(ps[i-1],ps[i]);return s}
+function samples(){const ps=path(),out=[];let d=0;for(let i=1;i<ps.length;i++){const L=dkm(ps[i-1],ps[i]),n=Math.max(1,Math.ceil(L/5));for(let j=0;j<n;j++){const f=j/n;out.push({p:[ps[i-1][0]+(ps[i][0]-ps[i-1][0])*f,ps[i-1][1]+(ps[i][1]-ps[i-1][1])*f],d:d+L*f})}d+=L}out.push({p:ps.at(-1),d});return out}
+const inE=(h,p)=>((p[0]-h.x)/h.rx)**2+((p[1]-h.y)/h.ry)**2<=1;
+function fuelNeed(){const L=plen(path()),af=1+Math.max(0,300-fl)/100*.17,jf=m.jet&&fl>=m.jet.lo&&fl<=m.jet.hi?m.jet.f:1,a=m.alts.find(x=>x[0]===alt);
+ return{L,eff:L*af*jf,res:a?dkm(pt(m.to),pt(a)):0,af,jf}}
+function evaluate(){const ev=[],seen=new Set(),add=(k,d,type,tx,av)=>{if(seen.has(k))return;seen.add(k);ev.push({d,type,tx,av})};
+ for(const s of samples())m.hz.forEach((h,i)=>{
+  if(h.t==='cb'){const dd=dkm(s.p,[h.x,h.y]);if(fl>=h.top+20)return;
+   if(dd<h.r)add('cbf'+i,s.d,'f','Самолёт влетел в грозу: град, молнии и сильнейшая болтанка. Рейс не выполнен.','groza:single');
+   else if(dd<h.r+37)add('cbw'+i,s.d,'w',`Прошли в ${Math.round(dd-h.r)} км от грозы, а нужно не ближе 37 км: болтанка и риск града.`,'groza:hail')}
+  else if(h.t==='ice'&&inE(h,s.p)&&fl>=h.lo&&fl<=h.hi)add('ice'+i,s.d,h.sev>=3?'f':'w','На '+FLs(fl)+' сильное обледенение: лёд нарастает быстрее, чем справляется система. Пришлось аварийно снижаться.','osadki:fzra');
+  else if(h.t==='mtw'&&inE(h,s.p)&&fl<h.hi)add('mtw'+i,s.d,h.sev>=3?'f':'w','Над хребтом ниже '+FLs(h.hi)+' горные волны и ротор: самолёт бросило на сотни метров вниз.','gory:rotor');
+  else if(h.t==='cat'&&inE(h,s.p)&&fl>=h.lo&&fl<=h.hi)add('cat'+i,s.d,'w','Турбулентность ясного неба на '+FLs(fl)+': несколько пассажиров без ремней ушиблись.','gory:vert')});
+ ev.sort((a,b)=>a.d-b.d);return ev}
+function closedTo(){return m.to[4].includes(' FG')}
+function update(){const f=fuelNeed(),need=f.eff+f.res,ok=need<=m.fuel,direct=dkm(pt(m.from),pt(m.to));
+ $('flTx').textContent=FLs(fl)+' · '+(fl*100*0.3048/1000).toFixed(1).replace('.',',')+' км';
+ $('facts').innerHTML=[['Маршрут',Math.round(f.L)+' км'],['Напрямую',Math.round(direct)+' км'],['Расход на эшелоне',f.af>1.01?'+'+Math.round((f.af-1)*100)+'%':'норма'],...(f.jf>1?[['Встречный ветер','+'+Math.round((f.jf-1)*100)+'% топлива']]:[]),['До запасного',alt?Math.round(f.res)+' км':'не выбран']].map(([a,b])=>`<span>${a}: <b>${b}</b></span>`).join('');
+ const pc=cl(need/m.fuel,0,1.2);$('fuelBar').style.width=Math.min(100,pc*100)+'%';$('fuelBar').style.background=pc>1?'#d11f3a':pc>.9?'#e5621b':'#1f9d55';
+ $('fuelTx').textContent=`Нужно топлива на ${Math.round(need)} км из ${m.fuel} км`+(ok?'':' — не хватает!');
+ const why=!alt?'Выберите запасной аэродром':!ok?'Не хватает топлива':'';
+ $('go').disabled=!!why||!!flying;$('go').textContent=why||'Выпустить рейс';draw()}
+function load(i){mi=i;S.mi=i;save();m=M[i];const a=pt(m.from),b=pt(m.to);wp=[[a[0]+(b[0]-a[0])/3,a[1]+(b[1]-a[1])/3],[a[0]+2*(b[0]-a[0])/3,a[1]+2*(b[1]-a[1])/3]];fl=m.jet?350:m.hz.some(h=>h.t==='ice')?150:300;alt=null;flying=null;events=null;
+ $('fl').value=fl;$('result').hidden=true;
+ $('mis').innerHTML=M.map((x,j)=>`<button aria-pressed="${j===i}" data-i="${j}"><small>${S.done[j]?'★'.repeat(S.done[j])+'☆'.repeat(3-S.done[j]):'не пройден'}</small>${j+1}. ${x.n}</button>`).join('');
+ $('mis').querySelectorAll('button').forEach(b=>b.onclick=()=>load(+b.dataset.i));
+ $('mName').textContent=`Рейс ${m.from[1]} — ${m.to[1]}`;$('mBrief').textContent=m.brief;$('mMetar').textContent=m.to[4];
+ const HT={cb:h=>`Гроза (CB), вершина ${FLs(h.top)}. Обходить не ближе 37 км.`,ice:h=>`Сильное обледенение ${FLs(h.lo)}–${FLs(h.hi)}.`,mtw:h=>`Горные волны и роторы ниже ${FLs(h.hi)}.`,cat:h=>`Турбулентность ясного неба ${FLs(h.lo)}–${FLs(h.hi)}.`,fog:()=>`Туман: видимость 150 м, аэродром ниже минимума.`};
+ const seen=new Set();$('mHz').innerHTML=m.hz.filter(h=>{if(h.t==='cb'&&seen.has('cb'))return false;seen.add(h.t);return true}).map(h=>`<div>${h.t==='cb'&&m.hz.filter(x=>x.t==='cb').length>1?'Линия гроз (CB), вершины до FL460. Обходить каждую не ближе 37 км.':HT[h.t](h)}</div>`).join('')+(m.jet?`<div>Струйное течение ${FLs(m.jet.lo)}–${FLs(m.jet.hi)}: встречный ветер, расход топлива +${Math.round((m.jet.f-1)*100)}%.</div>`:'');
+ const box=$('alts');box.querySelectorAll('.chip').forEach(c=>c.remove());
+ for(const a of m.alts){const b=document.createElement('button');b.className='chip';b.textContent=a[0]+' '+a[1]+(a[4]?' (туман)':'');b.setAttribute('aria-pressed',false);b.onclick=()=>{alt=a[0];box.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',x===b));update()};box.append(b)}
+ update()}
+$('fl').oninput=()=>{fl=+$('fl').value;update()};
+$('reset').onclick=()=>load(mi);
+// ---------- рисование ----------
+function cloudIcon(x,y,r){g.fillStyle='rgba(250,250,252,.95)';for(const[dx,dy,s]of[[-.45,.1,.45],[.4,.15,.42],[0,-.2,.55],[-.2,.25,.4],[.25,.3,.38]]){g.beginPath();g.arc(x+dx*r,y+dy*r,s*r,0,7);g.fill()}
+ g.strokeStyle='#ffd84a';g.lineWidth=2;g.beginPath();g.moveTo(x+2,y+r*.35);g.lineTo(x-4,y+r*.75);g.lineTo(x+3,y+r*.75);g.lineTo(x-3,y+r*1.1);g.stroke()}
+function draw(){if(!W)return;g.fillStyle='#4f8fc9';g.fillRect(0,0,W,H);
+ g.fillStyle=m.land;g.fillRect(0,0,W,H);
+ if(m.sea){g.fillStyle='#4f8fc9';g.beginPath();m.sea.forEach((p,i)=>{const[x,y]=P(p);i?g.lineTo(x,y):g.moveTo(x,y)});g.fill()}
+ for(let i=0;i<40;i++){const x=(Math.sin(i*91.7)*.5+.5)*W,y=(Math.sin(i*37.3)*.5+.5)*H;g.fillStyle='rgba(0,0,0,.04)';g.beginPath();g.arc(x,y,W*.05,0,7);g.fill()}
+ if(m.mount){g.fillStyle='#8a7a62';for(let i=0;i<16;i++){const x=W*(.18+i*.042),y=W*(.5+Math.sin(i)*.03);g.beginPath();g.moveTo(x-14,y+10);g.lineTo(x,y-14);g.lineTo(x+14,y+10);g.fill();g.fillStyle='#fff';g.beginPath();g.moveTo(x-5,y-5);g.lineTo(x,y-14);g.lineTo(x+5,y-5);g.fill();g.fillStyle='#8a7a62'}}
+ g.font='600 12px "Golos Text",sans-serif';
+ for(const h of m.hz){
+  if(h.t==='cb'){const[x,y]=P([h.x,h.y]),r=h.r/m.km*W,R=(h.r+37)/m.km*W;g.fillStyle='rgba(209,31,58,.18)';g.beginPath();g.arc(x,y,R,0,7);g.fill();g.strokeStyle='rgba(209,31,58,.7)';g.setLineDash([6,5]);g.lineWidth=1.5;g.beginPath();g.arc(x,y,R,0,7);g.stroke();g.setLineDash([]);
+   g.fillStyle='rgba(209,31,58,.45)';g.beginPath();g.arc(x,y,r,0,7);g.fill();cloudIcon(x,y-4,Math.max(10,r*.55))}
+  else{const[x,y]=P([h.x,h.y]),c={ice:'rgba(74,163,255,.32)',mtw:'rgba(160,110,60,.32)',cat:'rgba(255,77,46,.14)',fog:'rgba(240,244,248,.75)'}[h.t];
+   const act=h.t==='fog'||(h.t==='ice'&&fl>=h.lo&&fl<=h.hi)||(h.t==='mtw'&&fl<h.hi)||(h.t==='cat'&&fl>=h.lo&&fl<=h.hi);
+   g.fillStyle=c;g.globalAlpha=act?1:.35;g.beginPath();g.ellipse(x,y,h.rx*W,h.ry*W,0,0,7);g.fill();
+   if(h.t==='ice'||h.t==='cat'){g.strokeStyle=h.t==='ice'?'#1f6fd1':'#d11f3a';g.lineWidth=1;g.setLineDash([5,4]);g.stroke();g.setLineDash([])}
+   g.globalAlpha=1;g.fillStyle=h.t==='fog'?'#3a4a5a':'#0e1c2b';const lb={ice:`обледенение ${FLs(h.lo)}–${FLs(h.hi)}`,mtw:`горные волны ниже ${FLs(h.hi)}`,cat:`болтанка ясного неба ${FLs(h.lo)}–${FLs(h.hi)}`,fog:'туман'}[h.t];
+   g.fillText(lb+(act||h.t==='fog'?'':' (не на эшелоне)'),x-g.measureText(lb).width/2,h.t==='cat'?y-h.ry*W+16:y+(h.t==='mtw'?h.ry*W+14:0))}}
+ // аэропорты
+ const ap=(a,c,big)=>{const[x,y]=P(pt(a));g.fillStyle=c;g.beginPath();g.arc(x,y,big?8:6,0,7);g.fill();g.strokeStyle='#fff';g.lineWidth=2;g.stroke();g.fillStyle='#0e1c2b';g.font=(big?'700 13px':'600 12px')+' "Golos Text",sans-serif';const t=a[1];let tx=x+10;if(tx+g.measureText(t).width>W-4)tx=x-10-g.measureText(t).width;g.fillText(t,tx,y-8)};
+ for(const a of m.alts)ap(a,a[0]===alt?'#ffb020':a[4]?'#8a94a0':'#5a6b7c',false);
+ ap(m.from,'#1f9d55',true);ap(m.to,closedTo()?'#d11f3a':'#1f6fd1',true);
+ // маршрут
+ const ps=path().map(P);g.strokeStyle='#0e1c2b';g.lineWidth=4;g.beginPath();ps.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke();g.strokeStyle='#fff';g.lineWidth=2;g.setLineDash([8,6]);g.stroke();g.setLineDash([]);
+ if(alt){const a=m.alts.find(x=>x[0]===alt),[x1,y1]=P(pt(m.to)),[x2,y2]=P(pt(a));g.strokeStyle='#ffb020';g.lineWidth=2;g.setLineDash([3,5]);g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();g.setLineDash([])}
+ if(!flying)for(const w of wp){const[x,y]=P(w);g.fillStyle='#fff';g.strokeStyle='#0e1c2b';g.lineWidth=3;g.beginPath();g.arc(x,y,11,0,7);g.fill();g.stroke();g.fillStyle='#0e1c2b';g.beginPath();g.arc(x,y,3,0,7);g.fill()}
+ if(flying){const{pos,ang}=flying;const[x,y]=P(pos);g.save();g.translate(x,y);g.rotate(ang);g.fillStyle='#fff';g.strokeStyle='#0e1c2b';g.lineWidth=1.5;g.beginPath();g.moveTo(14,0);g.lineTo(-10,-3);g.lineTo(-12,0);g.lineTo(-10,3);g.closePath();g.fill();g.stroke();g.beginPath();g.moveTo(2,0);g.lineTo(-6,-12);g.lineTo(-2,-12);g.lineTo(6,0);g.lineTo(-2,12);g.lineTo(-6,12);g.closePath();g.fill();g.stroke();g.restore()}}
+function resize(){const d=devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);draw()}
+new ResizeObserver(resize).observe(cv);
+// перетаскивание
+let drag=-1;const loc=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/W,(e.clientY-r.top)/W]};
+cv.addEventListener('pointerdown',e=>{if(flying)return;const p=loc(e);let best=-1,bd=1e9;wp.forEach((w,i)=>{const d=Math.hypot(w[0]-p[0],w[1]-p[1])*W;if(d<bd){bd=d;best=i}});if(bd<34){drag=best;cv.setPointerCapture(e.pointerId);e.preventDefault()}});
+cv.addEventListener('pointermove',e=>{if(drag<0)return;const p=loc(e);wp[drag]=[cl(p[0],.01,.99),cl(p[1],.01,H/W-.01)];update()});
+const up=()=>{drag=-1};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+// полёт
+$('go').onclick=()=>{events=evaluate();const fail=events.find(e=>e.type==='f');let ps=path();const L=plen(ps);
+ let div=null;if(closedTo()){div=m.alts.find(x=>x[0]===alt);ps=[...ps,pt(div)]}
+ const total=plen(ps),stop=fail?fail.d:total,t0=performance.now(),dur=reduce?0:Math.min(7000,2500+total*3);
+ const at=d=>{let s=0;for(let i=1;i<ps.length;i++){const l=dkm(ps[i-1],ps[i]);if(s+l>=d){const f=(d-s)/l;return{pos:[ps[i-1][0]+(ps[i][0]-ps[i-1][0])*f,ps[i-1][1]+(ps[i][1]-ps[i-1][1])*f],ang:Math.atan2(ps[i][1]-ps[i-1][1],ps[i][0]-ps[i-1][0])}}s+=l}return{pos:ps.at(-1),ang:0}};
+ let shown=0;flying=at(0);update();
+ const step=()=>{const k=dur?cl((performance.now()-t0)/dur,0,1):1,d=k*stop;flying=at(d);
+  while(shown<events.length&&events[shown].d<=d){toast(events[shown].type==='f'?'Авария!':'Внимание: '+events[shown].tx.split(':')[0]);shown++}
+  draw();if(k<1)requestAnimationFrame(step);else finish(fail,div,L)};step()};
+function finish(fail,div,L){const direct=dkm(pt(m.from),pt(m.to)),warns=events.filter(e=>e.type==='w').length;
+ let score=100-warns*25-Math.max(0,Math.round((L/direct-1)*60)),stars=0,head,ok=[];
+ const altA=m.alts.find(x=>x[0]===alt);
+ if(!fail&&div&&altA[4])fail={type:'f',tx:`${m.to[1]} закрыт туманом, а запасной ${altA[1]} тоже в тумане. Садиться некуда, это авария.`,av:'tuman:adv'};
+ if(fail){head='Рейс не выполнен';score=0}else{stars=score>=85?3:score>=60?2:1;head=div?`Посадка на запасном: ${altA[1]}`:'Посадка выполнена'}
+ if(!fail&&div)ok.push(`${m.to[1]} ниже минимума, рейс ушёл на запасной ${altA[1]}. Правильное решение: топлива хватило, потому что его рассчитали заранее.`);
+ if(!fail&&!warns)ok.push('Ни одной опасной зоны на пути.');
+ if(stars>(S.done[mi]||0)){S.done[mi]=stars;save()}
+ const lessons=[...new Set(events.map(e=>e.av).concat(fail&&fail.av?[fail.av]:[]))];
+ const r=$('result');r.hidden=false;
+ r.innerHTML=`<h3>${head}</h3><div class="stars" aria-label="${stars} из 3 звёзд">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</div>
+  <div class="ev">${events.filter(e=>!fail||e.d<=(fail.d??1e9)).map(e=>`<div class="${e.type}">${e.tx}</div>`).join('')}${fail&&!events.includes(fail)?`<div class="f">${fail.tx}</div>`:''}${ok.map(x=>`<div class="o">${x}</div>`).join('')}</div>
+  <p class="muted">Маршрут ${Math.round(L)} км, напрямую ${Math.round(direct)} км. ${fail?'':'Очки: '+Math.max(0,score)+'.'}</p>
+  ${lessons.length?'<h3 style="font-size:17px">Справка для пилота</h3>'+lessons.map(k=>`<p style="margin:0;font-weight:700">${A.BY[k].n}</p>`+A.block(k)).join(''):''}
+  <div class="row"><button class="btn main" id="again">Ещё раз</button>${!fail&&mi<M.length-1?'<button class="btn" id="next">Следующий рейс</button>':''}</div>`;
+ $('again').onclick=()=>{flying=null;r.hidden=true;update()};if($('next'))$('next').onclick=()=>load(mi+1);
+ flying=null;update();r.scrollIntoView({behavior:reduce?'auto':'smooth',block:'nearest'})}
+load(mi);resize();
+try{if('serviceWorker' in navigator&&window.top===window&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+}
+</script>
+</body>
+</html>
