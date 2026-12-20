@@ -14,6 +14,8 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="app.css">
+<script src="app.js"></script>
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#2f7fd0,#0b1622);--panel:light-dark(#ffffff,#132233);--ink:light-dark(#0e1c2b,#e8eef4);--soft:light-dark(#5a6b7c,#9fb0c0);--line:light-dark(#dde5ec,#22364a);--acc:#ff4d2e;--ok:#1f9d55;--chip:light-dark(#eef3f7,#1b2d40)}
 *{box-sizing:border-box;min-width:0}
@@ -87,17 +89,13 @@ footer{color:rgba(255,255,255,.85);font-size:14px;text-align:center;padding:0 16
 </style>
 </head>
 <body>
+<div data-tabbar></div>
 <header>
-  <h1>Фабрика погоды</h1>
+  <div><a class="brand" href="index.html">Фабрика погоды</a><h1>Мастерская явлений</h1></div>
   <div class="stats">
     <div class="stat"><b id="sFound">0</b>из <span id="sTotal">0</span> явлений открыто</div>
   </div>
 </header>
-<nav class="lv">
-  <a href="index.html">Уровень 1 · Местная погода</a>
-  <a href="level2.html">Уровень 2 · Погода континента</a>
-  <a href="phenomena.html" aria-current="page">Мастерская явлений</a>
-</nav>
 <div class="sub" role="tablist" aria-label="Конструкторы" id="sub"></div>
 
 <main>
@@ -108,6 +106,7 @@ footer{color:rgba(255,255,255,.85);font-size:14px;text-align:center;padding:0 16
         <div><h2 class="nm" id="rName">—</h2><div class="lat" id="rLat"></div></div>
         <p id="rText"></p>
         <div class="facts" id="rFacts"></div>
+        <div id="rAvia"></div>
       </div>
     </div>
   </div>
@@ -531,13 +530,14 @@ function update(user){R=cur.calc(V);S.vals[cur.id]=V;
  $('rName').textContent=R.name;$('rLat').textContent=R.lat;$('rText').textContent=R.text;
  $('rFacts').innerHTML=R.facts.map(([a,b])=>`<span>${a}: <b>${b}</b></span>`).join('');
  cv.setAttribute('aria-label',R.name+'. '+R.text);
+ $('rAvia').innerHTML=R.found[0]?AVIA.block(cur.id+':'+R.found[0]):'';
  const nw=R.found.filter(i=>!S.found[cur.id+':'+i]);
  for(const i of nw)S.found[cur.id+':'+i]=1;
  if(nw.length&&user)toast('Открыто: '+nw.map(i=>cur.types.find(t=>t.id===i).n).join(', ')+'!');
  stats();grid();save();if(reduce)draw()}
 function grid(){const gr=$('grid');gr.innerHTML='';
  for(const ty of cur.types){const f=S.found[cur.id+':'+ty.id],d=document.createElement('div');d.className='card'+(f?'':' locked')+(R&&R.found[0]===ty.id?' cur':'');
-  d.innerHTML=`<div class="hd">${ty.n}<small>${ty.lat}</small></div><div class="tx"><p>${ty.c}</p><p><b>Условия:</b> ${ty.u}</p></div><div class="ft"><button class="btn">Показать</button><span class="stamp${f?'':' no'}">${f?'Открыто':'Не найдено'}</span></div>`;
+  d.innerHTML=`<div class="hd">${ty.n}<small>${ty.lat}</small></div><div class="tx"><p>${ty.c}</p><p><b>Условия:</b> ${ty.u}</p>${AVIA.block(cur.id+':'+ty.id)}</div><div class="ft"><button class="btn">Показать</button><span class="stamp${f?'':' no'}">${f?'Открыто':'Не найдено'}</span></div>`;
   d.querySelector('button').onclick=()=>{cur.focus=ty.id;V=Object.assign({},V,ty.p);build();update(false);$('cv').scrollIntoView({behavior:reduce?'auto':'smooth',block:'center'})};
   gr.append(d)}}
 function resize(){const d=devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);draw()}

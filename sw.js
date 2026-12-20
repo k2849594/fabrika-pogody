@@ -1,6 +1,6 @@
 // Офлайн-кэш «Фабрики погоды». При изменении файлов увеличьте версию.
-const V='wf-v5';
-const FILES=['./','index.html','level2.html','phenomena.html','manifest.webmanifest','fonts/fonts.css','fonts/GolosText-cyrillic.woff2','fonts/GolosText-latin.woff2','fonts/RussoOne-cyrillic.woff2','fonts/RussoOne-latin.woff2','icons/apple-touch-icon.png','icons/icon-192.png','icons/icon-512.png','icons/icon-maskable-512.png'];
+const V='wf-v6';
+const FILES=['./','index.html','local.html','level2.html','phenomena.html','aviation.html','app.js','app.css','manifest.webmanifest','fonts/fonts.css','fonts/GolosText-cyrillic.woff2','fonts/GolosText-latin.woff2','fonts/RussoOne-cyrillic.woff2','fonts/RussoOne-latin.woff2','icons/apple-touch-icon.png','icons/icon-192.png','icons/icon-512.png','icons/icon-maskable-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{

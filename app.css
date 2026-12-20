@@ -1,0 +1,26 @@
+/* Общие элементы всех страниц: меню разделов и авиационная справка */
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:8;display:grid;grid-template-columns:repeat(5,1fr);background:light-dark(rgba(255,255,255,.96),rgba(12,22,34,.96));-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-top:1px solid light-dark(#dde5ec,#22364a);padding:4px max(4px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left))}
+.tabbar a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:52px;border-radius:12px;text-decoration:none;color:light-dark(#5a6b7c,#9fb0c0);font:600 11.5px/1.15 "Golos Text",system-ui,sans-serif;text-align:center}
+.tabbar a svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.tabbar a[aria-current]{color:#ff4d2e}
+.tabbar a[aria-current] svg{stroke-width:2.3}
+.tabbar a:focus-visible{outline:3px solid #ff4d2e;outline-offset:-3px}
+body{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
+#toast{bottom:calc(76px + env(safe-area-inset-bottom))!important}
+@media(min-width:901px){
+ .tabbar{position:sticky;top:0;bottom:auto;display:flex;justify-content:center;gap:4px;border-top:0;border-bottom:1px solid light-dark(#dde5ec,#22364a);padding:6px 16px}
+ .tabbar a{flex-direction:row;gap:8px;font-size:15px;padding:0 16px;min-height:44px}
+ .tabbar a svg{width:22px;height:22px}
+ .tabbar a[aria-current]{background:light-dark(#fff0ed,#2a1a18)}
+ body{padding-bottom:0}
+ #toast{bottom:max(20px,env(safe-area-inset-bottom))!important}
+}
+.brand{display:block;font:600 14px "Golos Text",sans-serif;opacity:.8;margin-bottom:2px;color:#fff;text-decoration:none}
+/* Авиационная справка */
+.av{border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:4px;font-size:14px;line-height:1.4;background:light-dark(#eef3f7,#1b2d40);color:light-dark(#0e1c2b,#e8eef4);border-left:5px solid var(--avc)}
+.av p{margin:0;color:inherit!important;font-size:14px!important;max-width:none!important}
+.av b{font-weight:700}
+.av .bdg{display:inline-flex;align-items:center;gap:6px;font:700 13px "Golos Text",sans-serif;color:var(--avc);text-transform:uppercase;letter-spacing:.3px}
+.av .bdg svg{width:16px;height:16px;fill:currentColor}
+.av0{--avc:#1f9d55}.av1{--avc:#c98a00}.av2{--avc:#e5621b}.av3{--avc:#d11f3a}
+@media(prefers-color-scheme:dark){.av1{--avc:#f0b429}.av2{--avc:#ff8a4c}.av3{--avc:#ff5a6e}}

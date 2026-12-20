@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Погода и полёты</title>
+<meta name="claude:search" content="Справочник пилота игры «Фабрика погоды»: как каждое погодное явление влияет на полёты самолётов. Уровень опасности, чем грозит (обледенение, болтанка, видимость, сдвиг ветра) и что делают пилоты. Фильтры по разделам и опасности.">
+<meta name="theme-color" content="#2f7fd0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Погода">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="app.css">
+<script src="app.js"></script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#2f7fd0,#0b1622);--panel:light-dark(#ffffff,#132233);--ink:light-dark(#0e1c2b,#e8eef4);--soft:light-dark(#5a6b7c,#9fb0c0);--line:light-dark(#dde5ec,#22364a);--acc:#ff4d2e;--ok:#1f9d55;--chip:light-dark(#eef3f7,#1b2d40)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{-webkit-tap-highlight-color:transparent;background:var(--bg);color:var(--ink);font:16px/1.5 "Golos Text",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1300px;margin:auto;padding:max(18px,env(safe-area-inset-top)) max(4vw,16px,env(safe-area-inset-right)) 28px max(4vw,16px,env(safe-area-inset-left))}
+@media(min-width:901px){.wrap{padding-top:20px}}
+header{color:#fff;display:flex;flex-direction:column;gap:6px}
+h1{font:400 clamp(28px,4.4vw,44px)/1.05 "Russo One",sans-serif;margin:0}
+header p{margin:0;max-width:70ch;opacity:.92}
+.flt{background:var(--panel);border-radius:20px;padding:14px;margin:16px 0;display:flex;flex-direction:column;gap:10px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.row{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.row::-webkit-scrollbar{display:none}
+.row .lb{flex:none;align-self:center;font-weight:700;font-size:14px;color:var(--soft);min-width:92px}
+.chip{flex:none;border:2px solid transparent;background:var(--chip);color:var(--ink);border-radius:12px;min-height:40px;padding:0 12px;font:600 14px "Golos Text",sans-serif;cursor:pointer;display:flex;align-items:center;gap:6px}
+.chip[aria-pressed=true]{border-color:var(--ink);background:var(--panel)}
+.chip:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--avc)}
+.cnt{color:#fff;font-weight:600;margin:0 0 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:12px}
+.card{background:var(--panel);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.card h3{margin:0;font:400 19px/1.2 "Russo One",sans-serif}
+.card .sec{font-size:13px;font-weight:600;color:var(--soft)}
+.card a.go{margin-top:auto;align-self:flex-start;color:var(--acc);font-weight:700;text-decoration:none;min-height:36px;display:flex;align-items:center}
+.card a.go:focus-visible{outline:3px solid var(--acc)}
+.ok{color:var(--ok);font-weight:700;font-size:13px}
+</style>
+</head>
+<body>
+<div data-tabbar></div>
+<div class="wrap">
+  <header>
+    <a class="brand" href="index.html">Фабрика погоды · Справочник пилота</a>
+    <h1>Погода и полёты</h1>
+    <p>Как каждое явление из игры влияет на самолёты: чем оно опасно и что делают пилоты. Цвет полосы показывает уровень опасности.</p>
+  </header>
+  <div class="flt">
+    <div class="row" id="fLv"><span class="lb">Опасность</span></div>
+    <div class="row" id="fSec"><span class="lb">Раздел</span></div>
+  </div>
+  <p class="cnt" id="cnt"></p>
+  <div class="grid" id="grid"></div>
+</div>
+<script>
+{
+const $=id=>document.getElementById(id),A=window.AVIA;
+const get=k=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch(e){return{}}};
+const f1=get('wf-v1').found||[],f2=get('wf2-v1').found||[],f3=get('wf3-v1').found||{};
+const found=k=>{const[s,i]=k.split(':');return s==='l1'?f1.includes(i):s==='l2'?f2.includes(i):!!f3[k]};
+let lv=-1,sec='all';
+try{const q=new URLSearchParams(location.search);if(q.has('sec'))sec=q.get('sec')}catch(e){}
+function chips(){
+ $('fLv').querySelectorAll('.chip').forEach(c=>c.remove());$('fSec').querySelectorAll('.chip').forEach(c=>c.remove());
+ [[-1,'Все'],[3,A.LV[3]],[2,A.LV[2]],[1,A.LV[1]],[0,A.LV[0]]].forEach(([v,n])=>{const b=document.createElement('button');b.className='chip'+(v>=0?' av'+v:'');b.innerHTML=(v>=0?'<span class="dot"></span>':'')+n;b.setAttribute('aria-pressed',lv===v);b.onclick=()=>{lv=v;chips();list()};$('fLv').append(b)});
+ [['all','Все'],...Object.entries(A.SEC).map(([k,v])=>[k,v[0]])].forEach(([v,n])=>{const b=document.createElement('button');b.className='chip';b.textContent=n;b.setAttribute('aria-pressed',sec===v);b.onclick=()=>{sec=v;chips();list()};$('fSec').append(b)})}
+function list(){const xs=A.D.map(d=>A.BY[d[0]]).filter(a=>(lv<0||a.l===lv)&&(sec==='all'||a.sec===sec)).sort((a,b)=>b.l-a.l);
+ $('cnt').textContent=xs.length?'Явлений: '+xs.length:'Ничего не найдено';
+ $('grid').innerHTML=xs.map(a=>`<div class="card"><div><h3>${a.n}</h3><div class="sec">${A.SEC[a.sec][0]}${found(a.k)?' · <span class="ok">открыто в игре</span>':''}</div></div>${A.block(a.k)}<a class="go" href="${A.SEC[a.sec][1]}">Открыть в игре →</a></div>`).join('')}
+chips();list();
+try{if('serviceWorker' in navigator&&window.top===window&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+}
+</script>
+</body>
+</html>

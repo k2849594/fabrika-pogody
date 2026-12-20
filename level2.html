@@ -14,6 +14,8 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="app.css">
+<script src="app.js"></script>
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#2f7fd0,#0b1622);--panel:light-dark(#ffffff,#132233);--ink:light-dark(#0e1c2b,#e8eef4);--soft:light-dark(#5a6b7c,#9fb0c0);--line:light-dark(#dde5ec,#22364a);--acc:#ff4d2e;--ok:#1f9d55;--chip:light-dark(#eef3f7,#1b2d40)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -80,18 +82,14 @@ footer{color:rgba(255,255,255,.85);font-size:14px;text-align:center;padding:0 16
 </style>
 </head>
 <body>
+<div data-tabbar></div>
 <header>
-  <h1>Фабрика погоды</h1>
+  <div><a class="brand" href="index.html">Фабрика погоды · Уровень 2</a><h1>Погода континента</h1></div>
   <div class="stats">
     <div class="stat"><b id="sFound">0</b>из <span id="sTotal">11</span> открыто</div>
     <div class="stat"><b id="sScore">0</b>очков</div>
   </div>
 </header>
-<nav class="lv">
-  <a href="index.html">Уровень 1 · Местная погода</a>
-  <a href="level2.html" aria-current="page">Уровень 2 · Погода континента</a>
-  <a href="phenomena.html">Мастерская явлений</a>
-</nav>
 
 <main>
   <div class="mapbox">
@@ -380,7 +378,7 @@ function mission(){const b=$('mission');
  b.innerHTML=`<div class="who">Задание ${S.mi+1} из ${MS.length}</div><div class="task">${MS[S.mi].t}</div>`+
   (S.mdone?`<div class="done">Выполнено! +100 очков</div><button class="btn main" id="mNext">Следующее задание</button>`:`<div class="row"><button class="btn" id="mSkip">Пропустить</button></div>`)}
 const MYST=`<svg viewBox="0 0 58 46" width="52" height="42" aria-hidden="true"><path d="M14 40a10 10 0 0 1-1-20 13 13 0 0 1 25-5 10 10 0 0 1 12 10 8 8 0 0 1-2 15z" fill="#e8eef4"/><path d="M19 27q3 3 6 0M33 27q3 3 6 0" stroke="#3a4d63" stroke-width="2.2" fill="none" stroke-linecap="round"/><text x="47" y="12" font-family="Russo One,sans-serif" font-size="15" fill="#ff4d2e">?</text></svg>`;
-function grid(){$('grid').innerHTML=F.map((f,i)=>S.found.includes(f.id)?`<div class="card${S.newId===f.id?' new':''}"><div class="hd">${f.n}</div><div class="tx">${f.d}</div></div>`:
+function grid(){$('grid').innerHTML=F.map((f,i)=>S.found.includes(f.id)?`<div class="card${S.newId===f.id?' new':''}"><div class="hd">${f.n}</div><div class="tx">${f.d}${window.AVIA?'<div style="margin-top:8px">'+AVIA.block('l2:'+f.id)+'</div>':''}</div></div>`:
  `<div class="card locked"><div class="hd">${MYST}<div><small>Явление №${String(i+1).padStart(2,'0')} засекречено</small>${f.q}</div></div><div class="tx">Синоптик шепчет: <i>ищите на карте</i></div><span class="stamp">Ещё не открыто</span></div>`).join('')}
 
 const KN={L:'Циклон',H:'Антициклон',C:'Холодная воздушная масса',W:'Тёплая воздушная масса'};
