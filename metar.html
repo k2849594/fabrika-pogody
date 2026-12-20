@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>METAR и TAF</title>
+<meta name="claude:search" content="Учебный конструктор авиационных сводок METAR и прогнозов TAF: соберите погоду и посмотрите код, расшифровка каждой группы, категория полёта VFR, IFR, викторина «Расшифруй сводку» и разбор прогнозов TAF с TEMPO и BECMG.">
+<meta name="theme-color" content="#2f7fd0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Погода">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="pilot.css">
+<link rel="stylesheet" href="app.css">
+<script src="app.js"></script>
+<style>
+.mode{display:grid;grid-template-columns:repeat(3,1fr);background:var(--chip);border-radius:12px;padding:4px;gap:4px}
+.mode button{border:0;background:transparent;color:var(--ink);font:600 15px "Golos Text",sans-serif;min-height:44px;border-radius:9px;cursor:pointer}
+.mode button[aria-selected=true]{background:var(--panel);box-shadow:0 1px 4px rgba(0,0,0,.15)}
+.mode button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.code{background:#0d1a29;color:#e8eef4;border-radius:16px;padding:14px;display:flex;flex-wrap:wrap;gap:6px;font:600 17px/1.3 ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+.code button{font:inherit;color:inherit;background:rgba(255,255,255,.08);border:2px solid transparent;border-radius:8px;padding:4px 7px;cursor:pointer}
+.code button[aria-pressed=true]{border-color:#ffb020;background:rgba(255,176,32,.15)}
+.code button:focus-visible{outline:3px solid var(--acc)}
+.g0{color:#9fb0c0}.g1{color:#7cc4ff}.g2{color:#b7f37a}.g3{color:#ffd166}.g4{color:#ff9b85}.g5{color:#e0b3ff}.g6{color:#8ff0e0}
+.dec{display:flex;flex-direction:column;gap:4px;font-size:15px}
+.dec div{display:grid;grid-template-columns:minmax(90px,auto) 1fr;gap:10px;padding:6px 10px;border-radius:10px;background:var(--chip)}
+.dec div.on{outline:2px solid #ffb020}
+.dec code{font:700 14px ui-monospace,Menlo,monospace}
+.cat{display:inline-flex;align-items:center;gap:8px;font-weight:700;border-radius:10px;padding:6px 12px;color:#fff;align-self:flex-start}
+.warn{background:light-dark(#fff3e0,#3a2a12);border-radius:10px;padding:8px 12px;font-size:14px}
+.q{font:400 20px/1.3 "Russo One",sans-serif;margin:0}
+.ans{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(max-width:520px){.ans{grid-template-columns:1fr}}
+.ans button{min-height:52px;border:2px solid transparent;border-radius:12px;background:var(--chip);color:var(--ink);font:600 15px "Golos Text",sans-serif;cursor:pointer;padding:6px 10px}
+.ans button.ok{background:var(--ok);color:#fff}.ans button.bad{background:#d11f3a;color:#fff}
+.ans button:focus-visible{outline:3px solid var(--acc)}
+.tafl{display:flex;flex-direction:column;gap:8px}
+.tafl .ln{background:var(--chip);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+.tafl .ln code{font:700 15px ui-monospace,Menlo,monospace;word-break:break-word}
+</style>
+</head>
+<body>
+<div data-tabbar></div>
+<div class="wrap">
+  <header>
+    <a class="brand" href="index.html">Фабрика погоды · Пилоту</a>
+    <h1>METAR и TAF</h1>
+    <p>Так погоду передают пилотам: коротким кодом, одинаковым во всех аэропортах мира. METAR — фактическая погода каждые 30 минут, TAF — прогноз на сутки.</p>
+  </header>
+  <div data-subnav></div>
+  <div class="panel" style="margin-top:12px"><div class="mode" role="tablist"><button role="tab" data-m="build">Собрать сводку</button><button role="tab" data-m="quiz">Расшифруй</button><button role="tab" data-m="taf">Прогноз TAF</button></div></div>
+
+  <div class="main" id="mBuild">
+    <div class="col">
+      <div class="panel">
+        <h3>Ваша сводка METAR</h3>
+        <p class="muted">Нажмите на любую группу кода, чтобы увидеть, что она значит.</p>
+        <div class="code" id="code"></div>
+        <div id="catBox" style="display:flex;flex-direction:column;gap:8px"></div>
+        <div class="warn" id="selD" style="background:light-dark(#fff7e0,#3a2f12)"></div>
+        <details><summary style="cursor:pointer;font-weight:700;min-height:36px">Полная расшифровка</summary><div class="dec" id="dec" style="margin-top:8px"></div></details>
+        <div id="avia"></div>
+      </div>
+    </div>
+    <div class="col"><div class="panel"><h3>Погода на аэродроме</h3><div id="ctrls" style="display:flex;flex-direction:column;gap:12px"></div></div></div>
+  </div>
+
+  <div id="mQuiz" class="col" style="margin-top:16px;max-width:900px" hidden>
+    <div class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3>Расшифруй сводку</h3><span class="muted" id="qScore"></span></div>
+      <div class="code" id="qCode"></div>
+      <p class="q" id="qText"></p>
+      <div class="ans" id="qAns"></div>
+      <p class="muted" id="qExp" aria-live="polite"></p>
+      <button class="btn main" id="qNext">Следующая сводка</button>
+    </div>
+  </div>
+
+  <div id="mTaf" class="col" style="margin-top:16px;max-width:1000px" hidden>
+    <div class="panel">
+      <h3>Как читать прогноз TAF</h3>
+      <div class="chips" id="tafPick"></div>
+      <div class="code" id="tafCode"></div>
+      <div class="tafl" id="tafLines"></div>
+    </div>
+  </div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+{
+const $=id=>document.getElementById(id),A=window.AVIA;
+const pad=(n,l=2)=>String(Math.abs(Math.round(n))).padStart(l,'0');
+const tt=t=>(t<0?'M':'')+pad(t);
+const now=new Date(),DD=pad(now.getUTCDate()),HH=pad(now.getUTCHours()),MM=now.getUTCMinutes()<30?'00':'30';
+const AP=[['UUEE','Шереметьево'],['ULLI','Пулково'],['URSS','Сочи'],['UNNT','Толмачёво'],['UEEE','Якутск']];
+const WX={'':['нет','нет явлений'],DZ:['DZ','морось'],RA:['RA','дождь'],SHRA:['SHRA','ливневый дождь'],SN:['SN','снег'],SHSN:['SHSN','ливневый снег'],RASN:['RASN','дождь со снегом'],FZDZ:['FZDZ','переохлаждённая морось'],FZRA:['FZRA','переохлаждённый дождь'],PL:['PL','ледяной дождь (ледяная крупа)'],TS:['TS','гроза без осадков'],TSRA:['TSRA','гроза с дождём'],TSGR:['TSGR','гроза с градом'],BR:['BR','дымка'],FG:['FG','туман'],FZFG:['FZFG','переохлаждённый туман'],HZ:['HZ','мгла'],DU:['DU','пыль'],BLSN:['BLSN','метель (снег поднят ветром)']};
+const PRECIP=['DZ','RA','SHRA','SN','SHSN','RASN','FZDZ','FZRA','PL','TSRA','TSGR'];
+const AVK={DZ:'osadki:dz',RA:'osadki:rain',SHRA:'oblaka:cu',SN:'osadki:snow',SHSN:'osadki:snow',RASN:'osadki:wet',FZDZ:'osadki:fzdz',FZRA:'osadki:fzra',PL:'osadki:pellets',TS:'groza:single',TSRA:'groza:single',TSGR:'groza:hail',BR:'tuman:mist',FG:'tuman:rad',FZFG:'tuman:rad',HZ:'tuman:smog',DU:'l1:dust',BLSN:'l1:blizzard'};
+const CA={NSC:'нет значимой облачности',FEW:'незначительная (1–2 октанта)',SCT:'рассеянная (3–4 октанта)',BKN:'значительная (5–7 октантов)',OVC:'сплошная (8 октантов)'};
+let V={ap:'UUEE',wd:240,ws:5,gs:0,vis:9999,int:'',wx:'',ca:'SCT',ch:1200,cb:false,T:12,Td:7,Q:1013};
+try{Object.assign(V,JSON.parse(localStorage.getItem('wf-metar'))||{})}catch(e){}
+const ft=m=>Math.max(1,Math.round(m*3.2808/100));
+function groups(v){const G=[];
+ G.push(['METAR','g0','Тип сводки: фактическая погода (METAR).']);
+ G.push([v.ap,'g0','Код аэропорта ИКАО: '+AP.find(a=>a[0]===v.ap)[1]+'.']);
+ G.push([DD+HH+MM+'Z','g0',`Время наблюдения: ${+DD} число, ${HH}:${MM} UTC (всемирное время, Москва на 3 часа впереди).`]);
+ const wind=v.ws===0?'00000MPS':pad(v.wd,3)+pad(v.ws)+(v.gs>v.ws?'G'+pad(v.gs):'')+'MPS';
+ G.push([wind,'g1',v.ws===0?'Штиль.':`Ветер дует с ${v.wd}° (откуда дует), ${v.ws} м/с`+(v.gs>v.ws?`, порывы до ${v.gs} м/с.`:'.')]);
+ const cavok=v.vis>=9999&&!v.wx&&(v.ca==='NSC'||v.ch>=1500)&&!v.cb;
+ if(cavok)G.push(['CAVOK','g2','Ceiling And Visibility OK: видимость 10 км и больше, нет облаков ниже 1500 м и кучево-дождевых, нет опасных явлений.']);
+ else{G.push([v.vis>=9999?'9999':pad(v.vis,4),'g2',v.vis>=9999?'Видимость 10 км и больше.':`Видимость ${v.vis} м.`]);
+  if(v.wx){const i=PRECIP.includes(v.wx)?v.int:'';G.push([i+v.wx,'g3',(i==='-'?'Слабый: ':i==='+'?'Сильный: ':'')+WX[v.wx][1]+'.'])}
+  G.push(v.ca==='NSC'?['NSC','g4','Нет значимой облачности.']:[v.ca+pad(ft(v.ch),3)+(v.cb?'CB':''),'g4',`Облачность ${CA[v.ca]}, нижняя граница ${ft(v.ch)*100} футов (около ${v.ch} м)`+(v.cb?', кучево-дождевые облака (CB).':'.')])}
+ G.push([tt(v.T)+'/'+tt(Math.min(v.Td,v.T)),'g5',`Температура ${v.T} °C, точка росы ${Math.min(v.Td,v.T)} °C.`+(v.T-v.Td<=2?' Разница мала: воздух почти насыщен, возможен туман.':'')]);
+ G.push(['Q'+v.Q,'g6',`Давление QNH ${v.Q} гПа: его пилот выставляет на высотомере перед посадкой.`]);
+ G.push(['NOSIG','g0','В ближайшие 2 часа существенных изменений не ожидается.']);
+ return G}
+function category(v){const cav=v.ca==='BKN'||v.ca==='OVC'?v.ch:99999,fts=cav*3.28;
+ if(v.vis<1600||fts<500)return['LIFR','#c2185b','Очень плохие условия: посадка только по точной системе ILS, многие аэропорты ниже минимума.'];
+ if(v.vis<5000||fts<1000)return['IFR','#d11f3a','Полёты только по приборам.'];
+ if(v.vis<8000||fts<=3000)return['MVFR','#1f6fd1','Визуальные полёты возможны, но с ограничениями.'];
+ return['VFR','#1f9d55','Хорошие условия для визуальных полётов.']}
+function checks(v){const w=[];
+ if(v.wx==='FG'||v.wx==='FZFG'){if(v.vis>=1000)w.push('Туман (FG) ставят, только если видимость меньше 1000 м.');if(v.T-v.Td>2)w.push('При тумане температура и точка росы почти равны.')}
+ if(v.wx==='BR'&&(v.vis<1000||v.vis>5000))w.push('Дымку (BR) ставят при видимости от 1000 до 5000 м.');
+ if(v.wx==='FZFG'&&v.T>=0)w.push('Переохлаждённый туман бывает только при минусовой температуре.');
+ if((v.wx==='FZRA'||v.wx==='FZDZ')&&v.T>0)w.push('Переохлаждённые осадки бывают при температуре у земли 0 °C и ниже.');
+ if((v.wx==='SN'||v.wx==='SHSN'||v.wx==='BLSN')&&v.T>3)w.push('Снег при такой жаре? Проверьте температуру.');
+ if(v.wx.startsWith('TS')&&!v.cb)w.push('При грозе в облачности указывают кучево-дождевые облака (CB).');
+ if(v.gs&&v.gs<=v.ws)w.push('Порывы пишут, только если они сильнее среднего ветра.');
+ return w}
+let sel=3;
+function render(){const G=groups(V);
+ $('code').innerHTML=G.map((g,i)=>`<button class="${g[1]}" aria-pressed="${i===sel}" data-i="${i}">${g[0]}</button>`).join('');
+ $('code').querySelectorAll('button').forEach(b=>b.onclick=()=>{sel=+b.dataset.i===sel?-1:+b.dataset.i;render()});
+ $('dec').innerHTML=G.map((g,i)=>`<div class="${i===sel?'on':''}"><code class="${g[1]}" style="color:inherit">${g[0]}</code><span>${g[2]}</span></div>`).join('');
+ $('selD').innerHTML=sel<0?'Нажмите на группу кода выше.':`<b>${G[sel][0]}</b> — ${G[sel][2]}`;
+ const c=category(V),w=checks(V);
+ $('catBox').innerHTML=`<span class="cat" style="background:${c[1]}">${c[0]}</span><p class="muted" style="margin:0">${c[2]}</p>`+w.map(x=>`<div class="warn">Подсказка: ${x}</div>`).join('');
+ const keys=[];if(V.wx&&AVK[V.wx])keys.push(AVK[V.wx]);if(V.cb&&!V.wx.startsWith('TS'))keys.push('oblaka:cb');if(V.gs>=15||V.ws>=15)keys.push('l1:wind');
+ $('avia').innerHTML=keys.map(k=>`<p style="margin:6px 0 4px;font-weight:700">${A.BY[k].n}</p>`+A.block(k)).join('')||A.block('l1:clear');
+ try{localStorage.setItem('wf-metar',JSON.stringify(V))}catch(e){}}
+const CT=[
+ {k:'ap',t:'chips',l:'Аэропорт',o:AP.map(a=>[a[0],a[0]+' '+a[1]])},
+ {k:'wd',t:'range',l:'Направление ветра (откуда)',min:0,max:360,st:10,u:'°'},
+ {k:'ws',t:'range',l:'Скорость ветра',min:0,max:30,st:1,u:' м/с'},
+ {k:'gs',t:'range',l:'Порывы',min:0,max:40,st:1,u:' м/с',fmt:v=>v?v:'нет'},
+ {k:'vis',t:'range',l:'Видимость',min:50,max:9999,st:50,u:'',fmt:v=>v>=9999?'10 км и больше':v<1000?v+' м':(v/1000).toFixed(1).replace('.',',')+' км'},
+ {k:'wx',t:'chips',l:'Явление',o:Object.entries(WX).map(([k,x])=>[k,x[1][0].toUpperCase()+x[1].slice(1)])},
+ {k:'int',t:'chips',l:'Сила осадков',o:[['-','слабые'],['','умеренные'],['+','сильные']]},
+ {k:'ca',t:'chips',l:'Облачность',o:[['NSC','нет'],['FEW','FEW'],['SCT','SCT'],['BKN','BKN'],['OVC','OVC']]},
+ {k:'ch',t:'range',l:'Нижняя граница облаков',min:30,max:3000,st:30,u:' м'},
+ {k:'cb',t:'toggle',l:'Кучево-дождевые облака (CB)'},
+ {k:'T',t:'range',l:'Температура',min:-45,max:40,st:1,u:' °C'},
+ {k:'Td',t:'range',l:'Точка росы',min:-50,max:35,st:1,u:' °C'},
+ {k:'Q',t:'range',l:'Давление QNH',min:960,max:1050,st:1,u:' гПа'}];
+function build(){const box=$('ctrls');box.innerHTML='';
+ for(const c of CT){let el;
+  if(c.t==='range'){el=document.createElement('label');el.className='sl';el.innerHTML=`<span>${c.l}</span><b></b><input type="range" min="${c.min}" max="${c.max}" step="${c.st}">`;
+   const inp=el.querySelector('input'),b=el.querySelector('b');inp.value=V[c.k];const sh=()=>b.textContent=(c.fmt?c.fmt(V[c.k]):V[c.k])+(c.fmt&&c.k!=='gs'?'':c.k==='gs'&&!V.gs?'':c.u);sh();inp.oninput=()=>{V[c.k]=+inp.value;sh();render()}}
+  else if(c.t==='chips'){el=document.createElement('div');el.className='chips';el.innerHTML=`<span class="lb">${c.l}</span>`;
+   for(const[val,lab]of c.o){const b=document.createElement('button');b.className='chip';b.textContent=lab;b.setAttribute('aria-pressed',V[c.k]===val);b.onclick=()=>{V[c.k]=val;el.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',x===b));render()};el.append(b)}}
+  else{el=document.createElement('label');el.className='tg';el.innerHTML=`<input type="checkbox"><span>${c.l}</span>`;const inp=el.querySelector('input');inp.checked=V[c.k];inp.onchange=()=>{V[c.k]=inp.checked;render()}}
+  box.append(el)}}
+// ---------- викторина ----------
+const R=a=>a[Math.floor(Math.random()*a.length)];
+const SC=[()=>({wx:'',vis:9999,ca:R(['FEW','SCT','NSC']),ch:R([900,1200,1500,2400]),T:R([18,22,25]),Td:R([8,10,12]),cb:false,int:''}),
+ ()=>({wx:'FG',vis:R([100,200,300,500]),ca:'OVC',ch:R([30,60,90]),T:R([3,5,8]),Td:0,cb:false,int:''}),
+ ()=>({wx:'TSRA',vis:R([2000,3000,4000]),ca:'BKN',ch:R([450,600,900]),T:R([22,26]),Td:R([18,20]),cb:true,int:R(['','+'])}),
+ ()=>({wx:R(['SN','SHSN','BLSN']),vis:R([800,1500,2500]),ca:R(['BKN','OVC']),ch:R([150,240,300,450]),T:R([-3,-8,-12]),Td:0,cb:false,int:R(['-','','+'])}),
+ ()=>({wx:R(['RA','DZ']),vis:R([3000,5000,8000]),ca:'OVC',ch:R([180,300,450,600]),T:R([6,9,12]),Td:0,cb:false,int:R(['-',''])}),
+ ()=>({wx:'FZRA',vis:R([2000,3000]),ca:'OVC',ch:R([240,300]),T:R([-1,-2,-3]),Td:0,cb:false,int:R(['-',''])}),
+ ()=>({wx:'BR',vis:R([1500,2500,4000]),ca:R(['SCT','BKN']),ch:R([300,600]),T:R([4,10]),Td:0,cb:false,int:''})];
+let Q,score=0,total=0;try{[score,total]=JSON.parse(localStorage.getItem('wf-quiz'))||[0,0]}catch(e){}
+function newQ(){const s=R(SC)();if(!s.Td)s.Td=s.T-R([0,1]);const v=Object.assign({ap:R(AP)[0],wd:R([20,90,160,230,270,320]),ws:R([2,4,6,9,12]),gs:0,Q:R([998,1005,1013,1021,1030])},s);if(Math.random()<.3)v.gs=v.ws+R([5,7,10]);
+ const G=groups(v),c=category(v),opts=[];
+ const kinds=[
+  ()=>['Какая видимость?',v.vis>=9999||G.some(g=>g[0]==='CAVOK')?'10 км и больше':v.vis+' м',['10 км и больше',...[100,300,800,1500,2500,4000,5000].map(x=>x+' м')]],
+  ()=>['Откуда и с какой скоростью дует ветер?',`с ${v.wd}°, ${v.ws} м/с`+(v.gs?`, порывы ${v.gs}`:''),[20,90,160,230,270,320].flatMap(d=>[`с ${d}°, ${v.ws} м/с`,`с ${d}°, ${v.ws*2} м/с`])],
+  ()=>['Какое явление погоды?',v.wx?WX[v.wx][1]:'нет явлений',Object.values(WX).map(x=>x[1])],
+  ()=>['Какая нижняя граница облаков?',v.ca==='NSC'||G.some(g=>g[0]==='CAVOK')?'нет облаков ниже 1500 м':ft(v.ch)*100+' футов',['нет облаков ниже 1500 м',...[100,200,500,800,1000,1500,2000,3000,4000].map(x=>x+' футов')]],
+  ()=>['Какая категория полёта?',c[0]+' — '+c[2].split(':')[0].replace(/\.$/,''),['VFR','MVFR','IFR','LIFR'].map(k=>k+' — '+category({vis:{VFR:9999,MVFR:6000,IFR:3000,LIFR:500}[k],ca:'NSC'})[2].split(':')[0].replace(/\.$/,''))],
+  ()=>['Какое давление на аэродроме?',v.Q+' гПа',[990,998,1005,1013,1021,1030,1040].map(x=>x+' гПа')]];
+ const [q,right,pool]=R(kinds)();const set=new Set([right]);while(set.size<4){const x=R(pool);set.add(x)}
+ Q={v,G,q,right,opts:[...set].sort(()=>Math.random()-.5),done:false};drawQ()}
+function drawQ(){$('qCode').innerHTML=Q.G.map(g=>`<span class="${g[1]}" style="padding:4px 2px">${g[0]}</span>`).join(' ');$('qText').textContent=Q.q;$('qExp').textContent='';
+ $('qScore').textContent=`Верно: ${score} из ${total}`;
+ $('qAns').innerHTML='';for(const o of Q.opts){const b=document.createElement('button');b.textContent=o;b.onclick=()=>{if(Q.done)return;Q.done=true;total++;const ok=o===Q.right;if(ok)score++;
+  b.classList.add(ok?'ok':'bad');[...$('qAns').children].forEach(x=>{if(x.textContent===Q.right)x.classList.add('ok')});
+  $('qExp').textContent=(ok?'Верно! ':'Правильный ответ: '+Q.right+'. ')+'Расшифровка: '+Q.G.slice(3).map(g=>g[0]+' — '+g[2]).join(' ');$('qScore').textContent=`Верно: ${score} из ${total}`;
+  try{localStorage.setItem('wf-quiz',JSON.stringify([score,total]))}catch(e){}};$('qAns').append(b)}}
+$('qNext').onclick=newQ;
+// ---------- TAF ----------
+const d=+DD,nd=pad(d%28+1),h0=pad(Math.floor(now.getUTCHours()/6)*6),hs=pad((+h0+1)%24);
+const TAFS=[
+ ['Холодный фронт с грозами',[
+  [`TAF UUEE ${DD}${h0}00Z ${DD}${hs}/${nd}${hs}`,'Прогноз по Шереметьево, составлен '+(+DD)+' числа в '+h0+':00 UTC, действует сутки: с '+hs+':00 сегодня до '+hs+':00 завтра.'],
+  ['22006MPS 9999 SCT030','Основной прогноз: ветер с юго-запада 6 м/с, видимость 10 км и больше, рассеянная облачность на 3000 футах (900 м).'],
+  [`TEMPO ${DD}14/${DD}18 24012G20MPS 3000 TSRA BKN012CB`,'TEMPO — временами (каждый раз меньше часа) с 14 до 18 UTC: ветер до 12 м/с, порывы 20, видимость 3 км, гроза с дождём, кучево-дождевые облака на 1200 футах (360 м). Это проход холодного фронта.'],
+  [`BECMG ${DD}19/${DD}21 31007MPS NSW SCT020`,'BECMG — постепенно, с 19 до 21 UTC: ветер повернёт на северо-запад, явления прекратятся (NSW), облака рассеянные на 2000 футах. Это холодный воздух за фронтом.']]],
+ ['Утренний туман',[
+  [`TAF ULLI ${DD}${h0}00Z ${DD}${hs}/${nd}${hs}`,'Прогноз по Пулково на сутки.'],
+  ['00000MPS 9999 NSC','Основной прогноз: штиль, видимость 10 км, значимой облачности нет. Ясная тихая ночь, идеальные условия для радиационного тумана.'],
+  [`BECMG ${nd}02/${nd}04 0300 FG VV001`,'BECMG — постепенно, с 02 до 04 UTC завтра: видимость упадёт до 300 м, туман, вертикальная видимость 100 футов (VV001: неба не видно).'],
+  [`BECMG ${nd}07/${nd}09 6000 BR NSC`,'BECMG — с 07 до 09 UTC солнце прогреет землю: видимость вырастет до 6 км, останется дымка.'],
+  [`PROB30 ${nd}04/${nd}07 0100 FG`,'PROB30 — с вероятностью 30% с 04 до 07 UTC видимость упадёт до 100 м. Экипажи берут запасной аэродром и топливо на ожидание.']]],
+ ['Тёплый фронт зимой',[
+  [`TAF UNNT ${DD}${h0}00Z ${DD}${hs}/${nd}${hs}`,'Прогноз по Толмачёво (Новосибирск) на сутки.'],
+  ['16005MPS 8000 -SN OVC020','Основной прогноз: ветер с юго-юго-востока 5 м/с, видимость 8 км, слабый снег, сплошная облачность на 2000 футах (600 м).'],
+  [`TEMPO ${DD}20/${nd}02 2000 SN BKN006`,'TEMPO — временами с 20 до 02 UTC: видимость 2 км в снегопаде, облака на 600 футах (180 м).'],
+  [`PROB40 TEMPO ${nd}02/${nd}06 1500 FZRA OVC004`,'PROB40 TEMPO — с вероятностью 40% временами с 02 до 06 UTC: переохлаждённый дождь и облака на 400 футах. Тёплый воздух натёк сверху. Это гололёд и запрет вылетов на это время.'],
+  [`BECMG ${nd}08/${nd}10 21007MPS 9999 NSW BKN015`,'BECMG — с 08 до 10 UTC фронт пройдёт: ветер на юго-запад, видимость 10 км, явления закончатся.']]]];
+let tafI=0;
+function drawTaf(){$('tafPick').innerHTML='';TAFS.forEach((t,i)=>{const b=document.createElement('button');b.className='chip';b.textContent=t[0];b.setAttribute('aria-pressed',i===tafI);b.onclick=()=>{tafI=i;drawTaf()};$('tafPick').append(b)});
+ const L=TAFS[tafI][1];$('tafCode').innerHTML=L.map((l,i)=>`<span class="g${[0,1,3,4,5,6][i%6]}" style="padding:2px">${l[0]}</span>`).join(' ');
+ $('tafLines').innerHTML=L.map((l,i)=>`<div class="ln"><code class="g${[0,1,3,4,5,6][i%6]}" style="color:inherit">${l[0]}</code><span>${l[1]}</span></div>`).join('')+'<div class="ln"><b>Ключевые слова</b><span>BECMG — погода постепенно меняется и такой остаётся. TEMPO — временами, каждый раз меньше часа. PROB30/PROB40 — вероятность 30 или 40%. FM — с такого-то времени резко. NSW — явления прекратятся.</span></div>'}
+// ---------- режимы ----------
+function mode(m){document.querySelectorAll('.mode button').forEach(b=>b.setAttribute('aria-selected',b.dataset.m===m));$('mBuild').hidden=m!=='build';$('mQuiz').hidden=m!=='quiz';$('mTaf').hidden=m!=='taf';
+ if(m==='quiz'&&!Q)newQ();if(m==='taf')drawTaf();history.replaceState(null,'','#'+m)}
+document.querySelectorAll('.mode button').forEach(b=>b.onclick=()=>mode(b.dataset.m));
+build();render();mode(['build','quiz','taf'].includes(location.hash.slice(1))?location.hash.slice(1):'build');
+try{if('serviceWorker' in navigator&&window.top===window&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+}
+</script>
+</body>
+</html>

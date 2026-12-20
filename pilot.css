@@ -41,3 +41,4 @@ header p{margin:0;max-width:75ch;opacity:.92}
 #toast.on{transform:translate(-50%,0);visibility:visible}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 @media(max-width:600px){.scene{margin-inline:-16px;border-radius:0}}
+[hidden]{display:none!important}
