@@ -41,6 +41,8 @@ const put=()=>{const s=document.querySelector('[data-tabbar]');if(s)s.replaceWit
  const sn=document.querySelector('[data-subnav]');if(sn){const k=sn.dataset.subnav==='kont',d=document.createElement('nav');d.className='subnav'+(k?' kn':'');d.setAttribute('aria-label',k?'Разделы о континентах':'Разделы для пилотов');d.innerHTML=(k?KONT:PILOT).map(([h,n])=>`<a href="${h}"${h===here?' aria-current="page"':''}>${n}</a>`).join('');sn.replaceWith(d)}
  if(!document.querySelector('.credit')){const c=document.createElement('div');c.className='credit';const q=KINO[here];c.innerHTML=(q?`<figure class="kino"><blockquote>${q[0]}</blockquote><figcaption>— к/ф «${q[1]}», ${q[2]}</figcaption></figure>`:'')+'<p>Материал предназначен только для обучения и тренировки. Не используйте его для подготовки и выполнения реальных полётов: для этого существуют официальные метеосводки и прогнозы.</p><p>Сделано одним аэродинамичным лётчиком</p>';const sr=secReset();if(sr)c.prepend(sr);document.body.append(c)}};
 document.readyState==='loading'?document.addEventListener('DOMContentLoaded',put):put();
+// Обратная связь с медалями — отдельным файлом
+{const f=document.createElement('script');f.src='fb.js';f.defer=true;document.head.append(f)}
 
 // Уровни опасности для полётов
 const LV=['Не опасно','Осторожно','Опасно','Очень опасно'];
