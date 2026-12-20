@@ -29,4 +29,4 @@ body{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
 .subnav a{flex:none;border:2px solid rgba(255,255,255,.5);color:#fff;border-radius:999px;min-height:44px;padding:0 16px;font:600 15px "Golos Text",sans-serif;text-decoration:none;display:flex;align-items:center}
 .subnav a[aria-current]{background:#fff;color:#0e1c2b;border-color:#fff}
 .subnav a:focus-visible{outline:3px solid #ff4d2e;outline-offset:2px}
-@media(max-width:600px){.subnav{display:grid;grid-template-columns:1fr 1fr;gap:6px}.subnav a{justify-content:center;text-align:center;padding:0 8px;font-size:14px;line-height:1.2}}
+@media(max-width:600px){.subnav{display:grid;grid-template-columns:1fr 1fr;gap:6px}.subnav a{justify-content:center;text-align:center;padding:0 8px;font-size:14px;line-height:1.2}.subnav a:last-child:nth-child(odd){grid-column:1/-1}}

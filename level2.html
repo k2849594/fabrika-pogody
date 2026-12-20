@@ -79,6 +79,8 @@ section.col h2{color:#fff;font:400 26px "Russo One",sans-serif;margin:10px 0 12p
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 footer{color:rgba(255,255,255,.85);font-size:14px;text-align:center;padding:0 16px max(28px,env(safe-area-inset-bottom));max-width:900px;margin:auto}
 @media(max-width:600px){.mapbox{margin-inline:-16px;border-radius:0}h1{font-size:26px}.stat{padding:4px 10px;font-size:14px}.stat b{font-size:17px}.tool{padding:0 10px;font-size:14px}main{gap:12px}}
+.kn-wrap{max-width:1400px;margin:auto;padding:0 max(4vw,16px,env(safe-area-inset-right)) 0 max(4vw,16px,env(safe-area-inset-left))}
+.kn-wrap .subnav{margin-top:4px}
 </style>
 </head>
 <body>
@@ -90,6 +92,7 @@ footer{color:rgba(255,255,255,.85);font-size:14px;text-align:center;padding:0 16
     <div class="stat"><b id="sScore">0</b>очков</div>
   </div>
 </header>
+<div class="kn-wrap"><div data-subnav="kont"></div></div>
 
 <main>
   <div class="mapbox">
