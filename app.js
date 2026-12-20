@@ -12,9 +12,19 @@ const KONT=[['level2.html','Синоптическая карта'],['continents
 const cur=PILOT.some(p=>p[0]===here)?'aviation.html':KONT.some(p=>p[0]===here)?'level2.html':here;
 const nav=document.createElement('nav');nav.className='tabbar';nav.setAttribute('aria-label','Разделы');
 nav.innerHTML=PAGES.map(([h,n,ic])=>`<a href="${h}"${h===cur?' aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg><span>${n}</span></a>`).join('');
+// Цитаты из советских фильмов об авиации (по одной на экран)
+const KINO={
+ 'index.html':['— Первым делом, первым делом самолёты.<br>— Ну а девушки?<br>— А девушки потом!','Небесный тихоход',1945],
+ 'local.html':['Ребята! Будем жить!','В бой идут одни старики',1973],
+ 'level2.html':['Я так думаю!','Мимино',1977],
+ 'phenomena.html':['Иди сюда, я тебе умный вещь скажу! Только ты не обижайся!','Мимино',1977],
+ 'continents.html':['Алло! Ларису Ивановну хачу!','Мимино',1977],
+ 'route.html':['От винта!','В бой идут одни старики',1973],
+ 'sounding.html':['И парашют… тю-тю…','В бой идут одни старики',1973],
+ 'aviation.html':['— Садитесь, пожалуйста.<br>— Спасибо, я пешком постою.','Мимино',1977]};
 const put=()=>{const s=document.querySelector('[data-tabbar]');if(s)s.replaceWith(nav);else document.body.prepend(nav);
  const sn=document.querySelector('[data-subnav]');if(sn){const k=sn.dataset.subnav==='kont',d=document.createElement('nav');d.className='subnav'+(k?' kn':'');d.setAttribute('aria-label',k?'Разделы о континентах':'Разделы для пилотов');d.innerHTML=(k?KONT:PILOT).map(([h,n])=>`<a href="${h}"${h===here?' aria-current="page"':''}>${n}</a>`).join('');sn.replaceWith(d)}
- if(!document.querySelector('.credit')){const c=document.createElement('div');c.className='credit';c.innerHTML='<p>Материал предназначен только для обучения и тренировки. Не используйте его для подготовки и выполнения реальных полётов: для этого существуют официальные метеосводки и прогнозы.</p><p>Сделано by Konstantin Yuryev</p>';document.body.append(c)}};
+ if(!document.querySelector('.credit')){const c=document.createElement('div');c.className='credit';const q=KINO[here];c.innerHTML=(q?`<figure class="kino"><blockquote>${q[0]}</blockquote><figcaption>— к/ф «${q[1]}», ${q[2]}</figcaption></figure>`:'')+'<p>Материал предназначен только для обучения и тренировки. Не используйте его для подготовки и выполнения реальных полётов: для этого существуют официальные метеосводки и прогнозы.</p><p>Сделано by Konstantin Yuryev</p>';document.body.append(c)}};
 document.readyState==='loading'?document.addEventListener('DOMContentLoaded',put):put();
 
 // Уровни опасности для полётов
