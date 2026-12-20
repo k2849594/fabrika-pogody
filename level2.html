@@ -29,7 +29,7 @@ nav.lv{display:flex;gap:6px;flex-wrap:wrap;max-width:1400px;margin:auto;padding:
 nav.lv a{color:#fff;text-decoration:none;font-weight:600;padding:8px 14px;border-radius:12px;background:rgba(255,255,255,.12);min-height:40px;display:flex;align-items:center}
 nav.lv a[aria-current]{background:#fff;color:#0e1c2b}
 nav.lv a:focus-visible{outline:3px solid var(--acc)}
-@media(max-width:600px){nav.lv{display:grid;grid-template-columns:1fr 1fr}nav.lv a{font-size:14px;line-height:1.25;padding:6px 10px}}
+@media(max-width:600px){nav.lv{display:grid;grid-template-columns:1fr 1fr}nav.lv a{font-size:14px;line-height:1.25;padding:6px 10px}nav.lv a:last-child:nth-child(odd){grid-column:1/-1}}
 main{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:16px;padding:12px max(4vw,16px,env(safe-area-inset-right)) 20px max(4vw,16px,env(safe-area-inset-left));max-width:1400px;margin:auto;align-items:start}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
 .mapbox{background:var(--panel);border-radius:20px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.25)}
@@ -90,6 +90,7 @@ footer{color:rgba(255,255,255,.85);font-size:14px;text-align:center;padding:0 16
 <nav class="lv">
   <a href="index.html">Уровень 1 · Местная погода</a>
   <a href="level2.html" aria-current="page">Уровень 2 · Погода континента</a>
+  <a href="phenomena.html">Мастерская явлений</a>
 </nav>
 
 <main>
