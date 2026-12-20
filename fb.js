@@ -7,7 +7,7 @@
 //  {mode:'telegram', user:'nick'}         — открыть Телеграм с готовым сообщением
 //  {mode:'mailto', to:'a@b.c'}            — открыть почтовое приложение с готовым письмом
 //  {mode:'github', repo:'owner/name'}     — открыть новую задачу в GitHub Issues
-const SEND={mode:'copy'};
+const SEND={mode:'telegram',user:'k2849594'};
 
 const KEY='wf-fb';
 const NAMES={'index.html':'Главная','local.html':'Уровень 1: местная погода','level2.html':'Уровень 2: синоптическая карта','phenomena.html':'Мастерская явлений','continents.html':'Погода континентов','compare.html':'Сравнение континентов','aviation.html':'Справочник пилота','route.html':'Полёт по маршруту','metar.html':'METAR и TAF','sounding.html':'Атмосфера по вертикали'};
