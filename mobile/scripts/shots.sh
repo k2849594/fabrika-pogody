@@ -33,5 +33,4 @@ snap 4-workshop 'phenomena.html' light
 snap 5-continents continents.html light
 snap 6-route route.html light
 snap 7-guide aviation.html dark
-snap 8-settings 'index.html#wfApp' light
 xcrun simctl shutdown "$DEV"
