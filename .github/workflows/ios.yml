@@ -16,15 +16,11 @@ concurrency:
   cancel-in-progress: true
 jobs:
   simulator:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { os: xcode-27, arch: arm64, iphone: iPhone 18 Pro Max }
-          - { os: macos-26, arch: arm64, iphone: iPhone 17 Pro Max }
-          - { os: macos-26-intel, arch: x86_64, iphone: iPhone 17 Pro Max }
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    # Mac с процессором Intel: у GitHub они свободнее, чем arm64
+    runs-on: macos-26-intel
+    env:
+      IPHONE: iPhone 17 Pro Max
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -32,23 +28,27 @@ jobs:
       - name: Собрать страницы
         working-directory: mobile
         run: npm ci && npm run sync
+      - name: Загрузить пакеты Swift
+        working-directory: mobile/ios/App
+        timeout-minutes: 5
+        run: xcodebuild -version && xcodebuild -project App.xcodeproj -scheme App -derivedDataPath build -resolvePackageDependencies
       - name: Собрать приложение для симулятора
         working-directory: mobile/ios/App
+        timeout-minutes: 15
         run: |
-          set -o pipefail
           xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator \
-            -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=${{ matrix.arch }} CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build.log | grep -E "error:|warning: .*App/|BUILD" 
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO build
       - name: Снять экраны iPhone
-        run: mobile/scripts/shots.sh mobile/ios/App/build/Build/Products/Debug-iphonesimulator/App.app "${{ matrix.iphone }}" shots/iphone
+        timeout-minutes: 12
+        run: mobile/scripts/shots.sh mobile/ios/App/build/Build/Products/Debug-iphonesimulator/App.app "$IPHONE" shots/iphone
       - name: Снять экраны iPad
+        timeout-minutes: 12
         run: mobile/scripts/shots.sh mobile/ios/App/build/Build/Products/Debug-iphonesimulator/App.app "iPad Pro 13-inch (M5)" shots/ipad
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: shots-${{ matrix.os }}
-          path: |
-            shots
-            mobile/ios/App/build.log
+          name: shots
+          path: shots
 
   # Отправка в TestFlight: только вручную и только после настройки секретов (см. mobile/README.md)
   testflight:
