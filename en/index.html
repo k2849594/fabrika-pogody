@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Weather Factory</title>
+<meta name="description" content="Mix heat, moisture and pressure to build fog, a thunderstorm or clear-air turbulence. 112 phenomena, a synoptic chart, METAR/TAF and a pilot’s reference. For learning only.">
+<link rel="canonical" href="https://k2849594.github.io/fabrika-pogody/en/">
+<link rel="alternate" hreflang="ru" href="https://k2849594.github.io/fabrika-pogody/">
+<link rel="alternate" hreflang="en" href="https://k2849594.github.io/fabrika-pogody/en/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Weather Factory">
+<meta property="og:locale" content="en_US">
+<meta property="og:url" content="https://k2849594.github.io/fabrika-pogody/en/">
+<meta property="og:title" content="Weather Factory: a weather training game for pilots">
+<meta property="og:description" content="Mix heat, moisture and pressure to build fog, a thunderstorm or clear-air turbulence. 112 phenomena, a synoptic chart, METAR/TAF and a pilot’s reference. For learning only.">
+<meta property="og:image" content="https://k2849594.github.io/fabrika-pogody/og-image-en.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Weather Factory: a cloud, the sun, a thunderstorm and an aircraft">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Weather Factory: a weather training game for pilots">
+<meta name="twitter:description" content="Mix heat, moisture and pressure to build fog, a thunderstorm or clear-air turbulence. 112 phenomena, a synoptic chart, METAR/TAF and a pilot’s reference. For learning only.">
+<meta name="twitter:image" content="https://k2849594.github.io/fabrika-pogody/og-image-en.png">
+<meta name="claude:search" content="Home page of the game Weather Factory: local weather, continent weather with cyclones and fronts, a phenomena workshop (mountains, fog, clouds, precipitation) and a pilot’s reference on how weather affects flights.">
+<meta name="theme-color" content="#2f7fd0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Weather">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="../icons/icon-192.png">
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../app.css">
+<script src="app.js"></script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#2f7fd0,#0b1622);--panel:light-dark(#ffffff,#132233);--ink:light-dark(#0e1c2b,#e8eef4);--soft:light-dark(#5a6b7c,#9fb0c0);--line:light-dark(#dde5ec,#22364a);--acc:#ff4d2e;--ok:#1f9d55;--chip:light-dark(#eef3f7,#1b2d40)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{-webkit-tap-highlight-color:transparent;background:var(--bg);color:var(--ink);font:16px/1.5 "Golos Text",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1100px;margin:auto;padding:max(18px,env(safe-area-inset-top)) max(4vw,16px,env(safe-area-inset-right)) 28px max(4vw,16px,env(safe-area-inset-left))}
+@media(min-width:901px){.wrap{padding-top:24px}}
+.hero{color:#fff;display:flex;flex-direction:column;gap:10px;margin-bottom:22px}
+h1{font:400 clamp(32px,6vw,56px)/1.05 "Russo One",sans-serif;margin:0}
+.hero p{margin:0;max-width:60ch;font-size:17px;opacity:.92}
+.prog{background:rgba(255,255,255,.16);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;max-width:520px}
+.prog .top{display:flex;justify-content:space-between;font-weight:600}
+.prog .top b{font:400 22px "Russo One",sans-serif}
+.bar{height:10px;border-radius:6px;background:rgba(255,255,255,.25);overflow:hidden}
+.bar i{display:block;height:100%;background:#fff;border-radius:6px}
+h2{color:#fff;font:400 24px "Russo One",sans-serif;margin:26px 0 12px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}
+.card{background:var(--panel);border-radius:20px;overflow:hidden;display:grid;grid-template-rows:subgrid;grid-row:span 5;row-gap:0;padding-bottom:16px;box-shadow:0 10px 30px rgba(0,0,0,.18);text-decoration:none;color:var(--ink)}
+.card:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+.card .pic{height:110px;position:relative;display:flex;align-items:flex-end;padding:12px 16px;color:#fff}
+.card .pic span{font:600 13px "Golos Text",sans-serif;background:rgba(0,0,0,.28);border-radius:8px;padding:2px 8px}
+.card .pic svg{position:absolute;right:14px;top:12px;width:84px;height:84px;opacity:.95}
+.card .bd{display:contents}
+.card .bd>*{margin-inline:16px!important}
+.card h3{padding-top:14px}
+.card .bd>p{margin-top:8px!important}
+.card .subs{margin-top:10px!important;align-self:start;grid-row:4}
+.card .meta{grid-row:5}
+.card h3{margin:0;font:400 21px/1.15 "Russo One",sans-serif}
+.card p{margin:0;color:var(--soft);font-size:15px}
+.card .meta{display:flex;align-items:center;gap:10px;align-self:end;padding-top:12px;font-size:14px;font-weight:600}
+.card .meta .bar{flex:1;background:var(--chip);height:8px}
+.card .meta .bar i{background:var(--acc)}
+.subs{display:flex;flex-wrap:wrap;gap:6px}
+.subs a{background:var(--chip);color:var(--ink);text-decoration:none;border-radius:10px;padding:6px 10px;font-weight:600;font-size:14px;min-height:36px;display:flex;align-items:center}
+.subs a:focus-visible{outline:3px solid var(--acc)}
+.hello{background:#fff;color:#0e1c2b;border-radius:20px;padding:18px;display:flex;gap:16px;align-items:flex-start;box-shadow:0 10px 30px rgba(0,0,0,.18);margin-bottom:6px;max-width:820px}
+.hello[hidden]{display:none}
+.hello svg{flex:none;width:72px;height:58px}
+.hello h2{color:#0e1c2b;margin:0 0 6px;font-size:22px;line-height:1.2}
+.hello p{margin:0 0 8px;font-size:16px}
+.hello .small{color:#5a6b7c;font-size:14px}
+.hello .go{border:0;border-radius:12px;min-height:44px;padding:0 20px;background:var(--acc);color:#fff;font:600 16px "Golos Text",sans-serif;cursor:pointer;margin-top:4px}
+.hello .go:focus-visible{outline:3px solid #0e1c2b;outline-offset:2px}
+@media(max-width:600px){.hello{flex-direction:column;gap:8px}.hello svg{width:56px;height:46px}}
+@media(prefers-color-scheme:dark){.hello{background:#132233;color:#e8eef4}.hello h2{color:#e8eef4}.hello .small{color:#9fb0c0}}
+.rq{display:block;margin-top:4px;font-size:12px;opacity:.8}
+.rst{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:14px}
+.rb{border:2px solid rgba(255,255,255,.6);background:transparent;color:#fff;border-radius:10px;min-height:40px;padding:0 14px;font:600 14px "Golos Text",sans-serif;cursor:pointer}
+.rb.warn{background:#fff;color:#c4141e;border-color:#fff}
+.rb:focus-visible{outline:3px solid #ffde3a;outline-offset:2px}
+.how{color:rgba(255,255,255,.88);font-size:14px;margin-top:26px;max-width:70ch}
+</style>
+</head>
+<body>
+<div data-tabbar></div>
+<div class="wrap">
+  <div class="hero">
+    <h1>Weather Factory</h1>
+    <p>Build weather from temperature, humidity, pressure and wind, move cyclones across the map, find out where fog and clouds come from, and learn what each phenomenon means for aircraft.</p>
+    <div class="prog"><div class="top"><span>Phenomena found</span><span><b id="pAll">0</b> of <span id="pTot">112</span></span></div><div class="bar"><i id="pBar" style="width:0"></i></div>
+      <div class="rst" id="rst"><button class="rb" id="rstAsk">Reset all progress</button></div></div>
+  </div>
+
+  <section class="hello" id="hello" hidden aria-labelledby="helloT">
+    <svg viewBox="0 0 64 52" aria-hidden="true"><circle cx="20" cy="16" r="9" fill="#ffd84a"/><path d="M18 46h30a10 10 0 0 0 0-20 14 14 0 0 0-27 4A8 8 0 0 0 18 46z" fill="#d6e8f8" stroke="#2f7fd0" stroke-width="2"/><path d="M27 36q3 3 6 0M39 36q3 3 6 0" stroke="#3a4d63" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>
+    <div>
+      <h2 id="helloT">Welcome to the Weather Factory!</h2>
+      <p>The goal is simple: to sharpen your professional knowledge of meteorology through play and make life a little more fun. Here you can safely start a thunderstorm, set two anticyclones against each other and find out why fog always reaches the aerodrome on the very day you fly.</p>
+      <p class="small">Forecasters guarantee: no clouds were harmed during this training.</p>
+      <button class="go" id="helloGo">Let’s go!</button>
+    </div>
+  </section>
+
+  <h2>Play</h2>
+  <div class="cards">
+    <a class="card" href="local.html">
+      <div class="pic" style="background:linear-gradient(160deg,#4ea3ea,#1f66b8)"><span>Level 1</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round"><circle cx="8" cy="8" r="3" fill="#ffd84a" stroke="#ffd84a"/><path d="M7 20h10a4 4 0 0 0 0-8 5 5 0 0 0-9.6 1.4A3.3 3.3 0 0 0 7 20z" fill="#fff"/></svg></div>
+      <div class="bd"><h3>Local weather</h3><p>Three sliders: temperature, humidity, pressure. Find 16 phenomena from drizzle to hail and complete orders.</p>
+        <div class="meta"><div class="bar"><i id="b1"></i></div><span id="t1">0 of 16</span></div></div></a>
+    <a class="card" href="level2.html">
+      <div class="pic" style="background:linear-gradient(160deg,#3a7bc8,#1d3f78)"><span>Level 2</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.4"><circle cx="12" cy="12" r="9"/><path d="M12 5a7 7 0 1 0 7 7" stroke="#ff8a7a"/><path d="M12 8.5a3.5 3.5 0 1 0 3.5 3.5" stroke="#ff8a7a"/><text x="10" y="14.5" font-size="6" fill="#ff8a7a" stroke="none" font-family="sans-serif">L</text></svg></div>
+      <div class="bd"><h3>Continent weather</h3><p>A synoptic chart: cyclones, anticyclones, fronts, cols. Start the clock and watch the atmosphere live.</p>
+        <div class="meta"><div class="bar"><i id="b2"></i></div><span id="t2">0 of 11</span></div></div></a>
+    <div class="card">
+      <a class="pic" href="continents.html" style="background:linear-gradient(160deg,#2f9a6a,#14583a);text-decoration:none"><span>Continents</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.4"><circle cx="12" cy="12" r="9"/><path d="M7 7c2 0 3 1 3 3s-2 2-2 4 1 3 0 4M14 4c0 2 1 3 3 3s2 2 1 4-3 2-3 5" fill="none"/><path d="M3 12h18" stroke-dasharray="2 2" stroke="#ffb03b"/></svg></a>
+      <div class="bd"><h3><a href="continents.html" style="color:inherit;text-decoration:none">World weather</a></h3><p>Maps of nine regions in January and July: Europe, Siberia, the Asian monsoons, both Americas, Africa, Australia, Antarctica and the tropics. Plus a comparison and a quiz.</p>
+        <div class="subs"><a href="continents.html">Region maps</a><a href="compare.html">Compare continents</a></div>
+        <div class="meta"><div class="bar"><i id="b5"></i></div><span id="t5">0 of 27</span></div></div></div>
+    <div class="card">
+      <a class="pic" href="phenomena.html" style="background:linear-gradient(160deg,#6c8fb8,#3b5577);text-decoration:none"><span>Workshop</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"><path d="M2 20l6-9 3 4 3-6 8 11z" fill="#5f7f4c"/><ellipse cx="15" cy="5" rx="5" ry="1.4" fill="#fff"/></svg></a>
+      <div class="bd"><h3><a href="phenomena.html" style="color:inherit;text-decoration:none">Phenomena workshop</a></h3><p>Five mini-builders: choose the conditions and see which phenomenon you get.</p>
+        <div class="subs"><a href="phenomena.html#gory">Mountains and turbulence</a><a href="phenomena.html#tuman">Fog</a><a href="phenomena.html#oblaka">Clouds</a><a href="phenomena.html#osadki">Precipitation and icing</a><a href="phenomena.html#groza">Thunderstorm, squall and tornado</a></div>
+        <div class="meta"><div class="bar"><i id="b3"></i></div><span id="t3">0 of 85</span></div></div></div>
+  </div>
+
+  <h2>For pilots</h2>
+  <div class="cards">
+    <a class="card" href="route.html">
+      <div class="pic" style="background:linear-gradient(160deg,#ff7a52,#c2361b)"><span>Game</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6" stroke-dasharray="2 2"><path d="M3 19C7 9 13 17 21 5"/><circle cx="3" cy="19" r="1.6" fill="#fff" stroke="none"/><circle cx="21" cy="5" r="1.6" fill="#fff" stroke="none"/></svg></div>
+      <div class="bd"><h3>Route flight</h3><p>Plan a flight through thunderstorms, icing, mountain waves and fog. Choose a flight level and an alternate. Will the fuel last?</p>
+        <div class="meta"><div class="bar"><i id="b4"></i></div><span id="t4">0 of 15 ★</span></div></div></a>
+    <a class="card" href="metar.html">
+      <div class="pic" style="background:linear-gradient(160deg,#2b3f57,#0d1a29)"><span>Reports</span>
+        <svg viewBox="0 0 24 24"><text x="1" y="14" font-size="6.5" font-family="monospace" fill="#b7f37a">METAR</text><text x="1" y="21" font-size="6.5" font-family="monospace" fill="#ffd166">TAF</text></svg></div>
+      <div class="bd"><h3>METAR and TAF</h3><p>Build the weather and see its aviation report. A “Decode it” quiz and a guide to TAF forecasts.</p></div></a>
+    <a class="card" href="sounding.html">
+      <div class="pic" style="background:linear-gradient(160deg,#3a6aa0,#173052)"><span>Profile</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.3" stroke-linecap="round"><path d="M4 22V2.5M2.5 4.5 4 2.5l1.5 2"/><path d="M4 8h2M4 13h2M4 18h2"/><ellipse cx="15" cy="6" rx="4" ry="4.3" fill="#fff" stroke="none"/><path d="M15 10.3v4.2" stroke-width=".9"/><rect x="13.4" y="14.5" width="3.2" height="2.4" rx=".5" fill="#ffd166" stroke="none"/><path d="M15 18.6v3.4" stroke-dasharray="1 1.4" stroke-width="1"/></svg></div>
+      <div class="bd"><h3>Vertical atmosphere</h3><p>A radiosonde profile: where the clouds, icing, turbulence and freezing level are. Choose a safe flight level.</p></div></a>
+    <a class="card" href="aviation.html">
+      <div class="pic" style="background:linear-gradient(160deg,#e5621b,#a0361a)"><span>Reference</span>
+        <svg viewBox="0 0 24 24" fill="#fff"><path d="M21 15.5v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0v5l-8 5v2l8-2.5v5.5l-2.5 2V22l4-1 4 1v-1.5l-2.5-2V13z"/></svg></div>
+      <div class="bd"><h3>Weather and flying</h3><p>Every phenomenon in the game rated by danger to aircraft: what it threatens and what pilots do.</p></div></a>
+  </div>
+
+  <p class="how">The game works offline. To install it on an iPhone, open the site in Safari, tap Share, then “Add to Home Screen”.</p>
+</div>
+<script>
+{
+const $=id=>document.getElementById(id),get=k=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch(e){return{}}};
+const a=(get('wf-v1').found||[]).length,b=(get('wf2-v1').found||[]).length,c=Object.keys(get('wf3-v1').found||{}).length;
+const set=(i,n,t)=>{$('b'+i).style.width=(100*n/t)+'%';$('t'+i).textContent=n+' of '+t};
+set(1,a,16);set(2,b,11);set(3,c,85);
+const kd=Object.keys(get('wf-kont').done||{}).length;$('b5').style.width=(100*kd/27)+'%';$('t5').textContent=kd+' of 27';
+const st=Object.values(get('wf-route').done||{}).reduce((x,y)=>x+y,0);$('b4').style.width=(100*st/15)+'%';$('t4').textContent=st+' of 15 ★';
+const KEYS=['wf-v1','wf2-v1','wf3-v1','wf-kont','wf-route','wf-metar','wf-quiz','wf-snd'];
+const rstIdle=()=>{$('rst').innerHTML='<button class="rb" id="rstAsk">Reset all progress</button>';$('rstAsk').onclick=rstConfirm};
+const rstConfirm=()=>{$('rst').innerHTML='<span>Erase all phenomena, points and tasks in every section on this device? To reset just one section, use the button at the bottom of its screen.</span><button class="rb warn" id="rstYes">Yes, reset</button><button class="rb" id="rstNo">Cancel</button>';
+ $('rstYes').onclick=()=>{try{KEYS.forEach(k=>localStorage.removeItem(k))}catch(e){}location.reload()};$('rstNo').onclick=rstIdle;$('rstNo').focus()};
+$('rstAsk').onclick=rstConfirm;
+try{if(!localStorage.getItem('wf-hello')){$('hello').hidden=false;$('helloGo').onclick=()=>{localStorage.setItem('wf-hello','1');$('hello').hidden=true}}}catch(e){$('hello').hidden=false}
+$('pAll').textContent=a+b+c;$('pBar').style.width=(100*(a+b+c)/112)+'%';
+try{if('serviceWorker' in navigator&&window.top===window&&location.protocol==='https:')navigator.serviceWorker.register('../sw.js').catch(()=>{})}catch(e){}
+}
+</script>
+</body>
+</html>
