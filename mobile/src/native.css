@@ -1,0 +1,26 @@
+/* Только для приложения: сайт этот файл не загружает */
+@view-transition{navigation:auto}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.16s}
+@media(prefers-reduced-motion:reduce){@view-transition{navigation:none}}
+html{background:var(--bg,#2f7fd0);-webkit-text-size-adjust:100%}
+body{-webkit-touch-callout:none}
+.tabbar a,.card,button{touch-action:manipulation}
+/* Содержимое не просвечивает под часами и значком сети */
+body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top);background:var(--bg,#2f7fd0);z-index:7;pointer-events:none}
+@media(min-width:901px){body{padding-top:env(safe-area-inset-top)}.tabbar{top:env(safe-area-inset-top)}.lang{top:calc(env(safe-area-inset-top) + 11px)}}
+
+#wfApp{margin:26px 0 10px;background:var(--panel);color:var(--ink);border-radius:20px;padding:18px}
+#wfApp h2{margin:0 0 6px;color:var(--ink);font:400 22px/1.2 "Russo One",sans-serif}
+.wa-row{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:60px;padding:8px 0;border-top:1px solid var(--line)}
+h2+.wa-row{border-top:0}
+.wa-row b{display:block;font-weight:600}
+.wa-row small{display:block;color:var(--soft);font-size:14px;line-height:1.35}
+.wa-row input[type=time]{flex:none;min-height:44px;min-width:96px;padding:0 10px;border:2px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);font:600 16px "Golos Text",system-ui,sans-serif}
+.wa-sw{flex:none;appearance:none;-webkit-appearance:none;width:52px;height:32px;margin:6px 0;border-radius:99px;background:var(--line);position:relative;transition:background .15s}
+.wa-sw::after{content:"";position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .15s}
+.wa-sw:checked{background:var(--ok)}
+.wa-sw:checked::after{transform:translateX(20px)}
+.wa-btns{display:flex;flex-wrap:wrap;gap:10px;padding-top:12px;border-top:1px solid var(--line)}
+.wa-btns a,.wa-btns button{flex:1 1 210px;min-height:48px;display:flex;align-items:center;justify-content:center;border:2px solid var(--line);border-radius:12px;background:transparent;color:var(--ink);font:600 16px "Golos Text",system-ui,sans-serif;text-decoration:none}
+.wa-btns button{background:var(--acc);border-color:var(--acc);color:#fff}
+.wa-row :focus-visible,.wa-btns :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
