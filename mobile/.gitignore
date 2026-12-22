@@ -1,2 +1,4 @@
 node_modules
 www
+# Ссылка на node_modules, её создаёт cap sync. В git она ломает публикацию сайта
+ios/App/CapApp-SPM/symlinks
