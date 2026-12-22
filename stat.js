@@ -23,7 +23,8 @@ const count=()=>{try{
 }catch(e){}};
 const undo=o=>{try{save({...load(),...o})}catch(e){}};
 
-if(known!==undefined&&location.hostname==='k2849594.github.io'&&!navigator.webdriver){
+// В приложении из App Store (WF_APP) счётчик ничего не отправляет
+if(!window.WF_APP&&known!==undefined&&location.hostname==='k2849594.github.io'&&!navigator.webdriver){
   count();
   addEventListener('online',count);
   // Приложение на телефоне может оставаться открытым несколько дней
