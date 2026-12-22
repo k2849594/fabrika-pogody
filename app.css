@@ -15,6 +15,16 @@ body{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
  body{padding-bottom:0}
  #toast{bottom:max(20px,env(safe-area-inset-bottom))!important}
 }
+/* Переключатель языка: на телефоне строкой над экраном, на компьютере в правом углу меню */
+.lang{display:flex;width:max-content;margin:max(8px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) -6px auto;border:2px solid rgba(255,255,255,.5);border-radius:999px;overflow:hidden}
+.lang a{min-width:44px;min-height:32px;display:grid;place-items:center;color:#fff;font:700 13px/1 "Golos Text",system-ui,sans-serif;text-decoration:none}
+.lang a[aria-current]{background:#fff;color:#0e1c2b}
+.lang a:focus-visible{outline:3px solid #ff4d2e;outline-offset:-3px}
+@media(min-width:901px){
+ .lang{position:fixed;z-index:9;top:11px;right:16px;margin:0;border-color:light-dark(#dde5ec,#22364a)}
+ .lang a{color:light-dark(#5a6b7c,#9fb0c0)}
+ .lang a[aria-current]{background:light-dark(#fff0ed,#2a1a18);color:#ff4d2e}
+}
 .brand{display:block;font:600 14px "Golos Text",sans-serif;opacity:.8;margin-bottom:2px;color:#fff;text-decoration:none}
 /* Авиационная справка */
 .av{border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:4px;font-size:14px;line-height:1.4;background:light-dark(#eef3f7,#1b2d40);color:light-dark(#0e1c2b,#e8eef4);border-left:5px solid var(--avc)}

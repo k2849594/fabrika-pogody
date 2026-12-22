@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Vertical atmosphere</title>
+<meta name="description" content="Temperature and dew point by height: cloud, icing and instability.">
+<link rel="canonical" href="https://k2849594.github.io/fabrika-pogody/en/sounding.html">
+<link rel="alternate" hreflang="ru" href="https://k2849594.github.io/fabrika-pogody/sounding.html">
+<link rel="alternate" hreflang="en" href="https://k2849594.github.io/fabrika-pogody/en/sounding.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Weather Factory">
+<meta property="og:locale" content="en_US">
+<meta property="og:url" content="https://k2849594.github.io/fabrika-pogody/en/sounding.html">
+<meta property="og:title" content="Weather Factory – vertical atmosphere">
+<meta property="og:description" content="Temperature and dew point by height: cloud, icing and instability.">
+<meta property="og:image" content="https://k2849594.github.io/fabrika-pogody/og-image-en.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Weather Factory: a cloud, the sun, a thunderstorm and an aircraft">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Weather Factory – vertical atmosphere">
+<meta name="twitter:description" content="Temperature and dew point by height: cloud, icing and instability.">
+<meta name="twitter:image" content="https://k2849594.github.io/fabrika-pogody/og-image-en.png">
+<meta name="claude:search" content="An atmospheric profile builder for pilots: temperature and dew point by height as measured by a radiosonde, condensation level, CAPE, clouds, icing, turbulence, freezing level and choosing a safe flight level.">
+<meta name="theme-color" content="#2f7fd0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Weather">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="../icons/icon-192.png">
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../pilot.css">
+<link rel="stylesheet" href="../app.css">
+<script src="app.js"></script>
+<style>
+.lvls{display:flex;flex-direction:column;gap:4px;font-size:14px}
+.lvls div{display:flex;gap:10px;padding:6px 10px;border-radius:10px;background:var(--chip)}
+.lvls b{min-width:84px;font-weight:700}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--soft)}
+.legend i{display:inline-block;width:18px;height:4px;border-radius:2px;margin-right:5px;vertical-align:middle}
+</style>
+</head>
+<body>
+<div data-tabbar></div>
+<div class="wrap">
+  <header>
+    <a class="brand" href="index.html">Weather Factory · Pilot</a>
+    <h1>Vertical atmosphere</h1>
+    <p>This is the atmosphere as a radiosonde sees it: temperature and dew point at every height. From them a forecaster finds clouds, icing, turbulence and thunderstorms, and a pilot chooses a safe flight level.</p>
+  </header>
+  <div data-subnav></div>
+  <div class="main">
+    <div class="col">
+      <div class="scene">
+        <canvas id="cv" role="img" aria-label="Atmospheric profile"></canvas>
+        <div class="res" aria-live="polite">
+          <p class="taphint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11V5a2 2 0 0 1 4 0v5"/><path d="M13 10a2 2 0 0 1 4 0v1a2 2 0 0 1 4 0v4a6 6 0 0 1-6 6h-2a6 6 0 0 1-5-2.7L5 15a2 2 0 0 1 3.4-2.1L9 14"/></svg>Tap the profile at any height to find out what is happening there</p>
+          <div class="legend"><span><i style="background:#ff5a3c"></i>temperature</span><span><i style="background:#29c26a"></i>dew point</span><span><i style="background:#ffb020"></i>rising bubble</span><span><i style="background:#4aa3ff"></i>icing</span><span><i style="background:#ff4d2e"></i>turbulence</span></div>
+          <h2 id="pName"></h2>
+          <p id="pText"></p>
+          <div class="facts" id="pFacts"></div>
+        </div>
+      </div>
+      <div class="panel"><h3>What is at each height</h3><div class="lvls" id="lvls"></div></div>
+    </div>
+    <div class="col">
+      <div class="panel">
+        <h3>Profile</h3>
+        <div class="chips" id="pre"><span class="lb">Ready-made situations</span></div>
+        <div id="ctrls" style="display:flex;flex-direction:column;gap:12px"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+{
+const $=id=>document.getElementById(id),cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const sg=v=>(v>0?'+':v<0?'−':'')+Math.abs(Math.round(v));
+const km=z=>(z/1000).toFixed(1)+' km';
+const FL=z=>'FL'+String(Math.round(z*3.2808/100/10)*10).padStart(3,'0');
+const dew=(T,RH)=>{const a=17.62,b=243.12,g=Math.log(Math.max(RH,1)/100)+a*T/(b+T);return b*g/(a-g)};
+const C=[
+ {k:'T0',l:'Surface temperature',min:-35,max:40,st:1,u:' °C',fmt:sg},
+ {k:'RH',l:'Surface humidity',min:15,max:100,st:1,u:'%'},
+ {k:'g1',l:'Temperature drop in the lowest 1.5 km',min:2,max:10,st:.5,u:' °C/km',fmt:v=>String(v),hint:'More than 9.8 °C/km occurs only near heated ground'},
+ {k:'zi',l:'Inversion height',min:0,max:3000,st:100,u:' m',hint:'A layer where temperature rises with height'},
+ {k:'dTi',l:'Inversion strength',min:0,max:12,st:1,u:' °C',hint:'0 means no inversion'},
+ {k:'zb',l:'Moist layer: base',min:300,max:9000,st:100,u:' m'},
+ {k:'dz',l:'Moist layer: thickness',min:0,max:5000,st:100,u:' m',hint:'0 means no moist layer'},
+ {k:'zp',l:'Aircraft altitude',min:0,max:12000,st:100,u:' m',fmt:v=>v+' m · '+FL(v)}];
+const P=[
+ ['Summer day, thunderstorms',{T0:30,RH:58,g1:9,zi:0,dTi:0,zb:3000,dz:0,zp:6000}],
+ ['Morning, fog under an inversion',{T0:2,RH:99,g1:3,zi:0,dTi:7,zb:3000,dz:0,zp:300}],
+ ['Warm front in winter',{T0:-3,RH:90,g1:4,zi:600,dTi:9,zb:800,dz:3500,zp:2500}],
+ ['Layered cloud, icing',{T0:-2,RH:90,g1:6,zi:1800,dTi:4,zb:500,dz:1300,zp:1200}],
+ ['Frosty anticyclone',{T0:-28,RH:75,g1:2,zi:0,dTi:10,zb:6000,dz:0,zp:9000}]];
+let V=Object.assign({},P[0][1]);try{Object.assign(V,JSON.parse(localStorage.getItem('wf-snd'))||{})}catch(e){}
+const ZT=12000,DZ=50;
+function prof(){
+ const T=z=>{const zz=Math.min(z,11000);let t=zz<=1500?V.T0-V.g1*zz/1000:V.T0-V.g1*1.5-6.5*(zz-1500)/1000;if(V.dTi>0)t+=V.dTi*cl((z-V.zi)/300,0,1);return Math.max(t,-58)};
+ const s0=Math.max(.3,V.T0-dew(V.T0,V.RH));
+ const S=z=>{if(V.dz>0&&z>=V.zb&&z<=V.zb+V.dz)return .6;let s=s0+1.6*z/1000;if(V.dTi>0&&z>V.zi+300)s+=6;return s};
+ const env=[];for(let z=0;z<=ZT;z+=DZ){const t=T(z);env.push({z,T:t,Td:t-S(z)})}
+ // пузырь
+ const Td0=V.T0-s0;let tp=V.T0,lcl=null;const par=[];
+ for(let z=0;z<=ZT;z+=DZ){const tdp=Td0-1.8*z/1000;
+  if(lcl===null&&tp<=tdp+.05)lcl=z;
+  par.push(tp);
+  if(lcl===null)tp-=9.8*DZ/1000;
+  else{const p=1013.25*Math.exp(-z/8000),T=tp+273.15,es=6.112*Math.exp(17.67*tp/(tp+243.5)),r=.622*es/(p-es),L=2.5e6,Rd=287,cp=1004;
+   tp-=9.81*(1+L*r/(Rd*T))/(cp+L*L*r*.622/(Rd*T*T))*DZ}}
+ let cape=0,cin=0,lfc=null,el=null;
+ for(let i=0;i<env.length;i++){const d=9.81*(par[i]-env[i].T)/(env[i].T+273.15)*DZ;
+  if(lcl!==null&&env[i].z>=lcl&&d>0){if(lfc===null)lfc=env[i].z;cape+=d;el=env[i].z}
+  else if(lfc===null&&d<0)cin+=d}
+ const conv=cape>=100&&cin>-75&&lcl!==null;
+ const fz=env.find(e=>e.T<=0);
+ return{env,par,lcl,lfc,el,cape,cin,conv,fz:fz?fz.z:null,s0}}
+function hazards(R){const out=[];
+ for(let z=0;z<=ZT;z+=250){const e=R.env[Math.round(z/DZ)],sp=e.T-e.Td;
+  const cv=R.conv&&z>=R.lcl&&z<=R.el,lay=sp<=1.5,cloud=cv||lay;
+  let ice=0;if(cloud&&e.T<=0&&e.T>-20)ice=cv?3:e.T>-10?2:1;
+  let tur=0,tw='';if(cv){tur=R.cape>1500?3:2;tw='in a thundercloud'}
+  else if(V.dTi>=4&&z>=V.zi-100&&z<=V.zi+400){tur=1;tw='wind shear at the inversion'}
+  else if(!cloud&&V.g1>=8&&V.T0>12&&R.lcl!==null&&z<R.lcl&&z>0){tur=1;tw='thermals'}
+  out.push({z,T:e.T,cloud,cv,ice,tur,tw,fog:z===0&&R.s0<=1})}
+ return out}
+let W=0,H=0,R,HZ;const cv=$('cv'),g=cv.getContext('2d');
+function draw(t=0){if(!W)return;const gx=W*.66,Y=z=>H-14-z/ZT*(H-24),X=T=>8+(T+60)/100*(gx-16);
+ const sky=g.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#173052');sky.addColorStop(1,'#3a6aa0');g.fillStyle=sky;g.fillRect(0,0,W,H);
+ g.font='600 11px "Golos Text",sans-serif';
+ for(let z=0;z<=12;z+=2){g.strokeStyle='rgba(255,255,255,.12)';g.beginPath();g.moveTo(0,Y(z*1000));g.lineTo(W,Y(z*1000));g.stroke();g.fillStyle='rgba(255,255,255,.7)';g.fillText(z+' km',gx+4,Y(z*1000)-3)}
+ for(let T=-60;T<=40;T+=20){g.strokeStyle='rgba(255,255,255,.12)';g.beginPath();g.moveTo(X(T),0);g.lineTo(X(T),H-14);g.stroke();g.fillStyle='rgba(255,255,255,.6)';g.fillText(sg(T)+'°',X(T)-8,H-2)}
+ g.strokeStyle='rgba(120,190,255,.8)';g.setLineDash([4,4]);g.beginPath();g.moveTo(X(0),0);g.lineTo(X(0),H-14);g.stroke();g.setLineDash([]);
+ // CAPE
+ if(R.cape>0){g.fillStyle='rgba(255,80,50,.25)';for(let i=0;i<R.env.length;i++){const e=R.env[i];if(R.lfc!==null&&e.z>=R.lfc&&R.par[i]>e.T)g.fillRect(X(e.T),Y(e.z+DZ),X(R.par[i])-X(e.T),Y(e.z)-Y(e.z+DZ)+.5)}}
+ const line=(f,c,w,dash)=>{g.strokeStyle=c;g.lineWidth=w;g.setLineDash(dash||[]);g.beginPath();R.env.forEach((e,i)=>{const x=X(f(e,i)),y=Y(e.z);i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke();g.setLineDash([])};
+ line(e=>e.Td,'#29c26a',3);line(e=>e.T,'#ff5a3c',3);line((e,i)=>R.par[i],'#ffb020',2,[6,4]);
+ // колонка опасностей
+ const cx0=gx+40,cw=W-cx0-6;g.fillStyle='rgba(0,0,0,.18)';g.fillRect(cx0,0,cw,H-14);
+ for(const h of HZ){const y1=Y(h.z+250),y0=Y(h.z);
+  if(h.cloud){g.fillStyle=h.cv?'rgba(245,247,250,.95)':'rgba(205,213,224,.85)';const wd=h.cv?cw*.8:cw;g.fillRect(cx0+(cw-wd)/2,y1,wd,y0-y1+.5)}
+  if(h.ice){g.fillStyle=['','rgba(74,163,255,.35)','rgba(74,163,255,.6)','rgba(30,120,255,.85)'][h.ice];g.fillRect(cx0,y1,7,y0-y1+.5);g.fillRect(cx0+cw-7,y1,7,y0-y1+.5)}
+  if(h.tur){g.strokeStyle='#ff4d2e';g.lineWidth=h.tur;g.beginPath();for(let x=cx0+10;x<cx0+cw-10;x+=8){g.lineTo(x,(y0+y1)/2+((x/8)%2?-3:3))}g.stroke()}}
+ if(HZ[0].fog){g.fillStyle='rgba(240,244,248,.9)';g.fillRect(cx0,Y(200),cw,Y(0)-Y(200))}
+ if(R.fz!==null){g.strokeStyle='#7cc4ff';g.lineWidth=2;g.beginPath();g.moveTo(cx0,Y(R.fz));g.lineTo(W,Y(R.fz));g.stroke();g.fillStyle='#bfe2ff';g.fillText('0 °C',cx0+cw-30,Y(R.fz)-3)}
+ // самолёт
+ const py=Y(V.zp),px=cx0+cw*.5+(reduce?0:Math.sin(t*1.5)*cw*.15);g.save();g.translate(px,py);g.fillStyle='#fff';g.strokeStyle='#0e1c2b';g.lineWidth=1;
+ g.beginPath();g.moveTo(-14,0);g.lineTo(12,-2);g.quadraticCurveTo(16,0,12,2);g.lineTo(-14,2);g.closePath();g.fill();g.stroke();
+ g.beginPath();g.moveTo(-2,0);g.lineTo(-8,-9);g.lineTo(-4,-9);g.lineTo(4,0);g.closePath();g.fill();g.stroke();g.beginPath();g.moveTo(-12,0);g.lineTo(-15,-6);g.lineTo(-12,-6);g.lineTo(-9,0);g.fill();g.restore();
+ g.strokeStyle='rgba(255,255,255,.5)';g.setLineDash([3,3]);g.beginPath();g.moveTo(0,py);g.lineTo(cx0,py);g.stroke();g.setLineDash([]);
+ g.fillStyle='#3f5f34';g.fillRect(0,H-14,W,14)}
+const IC=['none','light','moderate','severe'],TU=['none','light','moderate','severe'];
+// Нажатие на профиль: что происходит на этой высоте
+cv.addEventListener('click',e=>{if(!R||!window.AVIA)return;const r=cv.getBoundingClientRect(),y=e.clientY-r.top,z=Math.max(0,Math.min(ZT,(H-14-y)/(H-24)*ZT)),h=HZ[Math.max(0,Math.min(HZ.length-1,Math.round(z/250)))];
+ const it=[];
+ if(h.fog)it.push('<p><b>Fog at the ground.</b> Visibility below 1 km, landing only on instruments, or holding.</p>');
+ if(h.cloud)it.push(h.cv?'<p><b>Cumulus cloud.</b> The air rises by itself: turbulence inside, icing below freezing, and powerful clouds grow into thunderstorms.</p>':'<p><b>Layered cloud.</b> The air is saturated: instrument flight, and icing below freezing.</p>');
+ if(h.ice)it.push(`<p><b>Icing: ${IC[h.ice]}.</b> Supercooled drops at 0 to −20 °C freeze on the wing and tail.</p>`);
+ if(h.tur)it.push(`<p><b>Turbulence: ${TU[h.tur]}${h.tw?' ('+h.tw+')':''}.</b> Passengers are asked to fasten their seat belts; if it is severe, the crew changes level.</p>`);
+ if(R.fz!==null&&Math.abs(R.fz-z)<400)it.push('<p><b>Freezing level (0 °C).</b> Above it drops are supercooled, below it snow melts into rain.</p>');
+ if(!it.length)it.push('<p>No cloud, icing or turbulence at this height: a smooth flight.</p>');
+ AVIA.sheet({title:'Height '+(Math.round(z/100)*100).toLocaleString('en-US')+' m',sub:'Temperature '+sg(h.T)+' °C',html:it.join(''),key:h.cv?'oblaka:cu':null})});
+cv.style.cursor='pointer';
+function update(){R=prof();HZ=hazards(R);
+ const h=HZ[Math.round(V.zp/250)],e=R.env[Math.round(V.zp/DZ)];
+ let name,text;
+ if(R.conv&&R.cape>=1000){name='Thundery atmosphere';text='A bubble near the ground becomes warmer than the air around it and accelerates up to '+km(R.el)+'. Cumulonimbus clouds will grow by day. Aircraft go around them, not over them.'}
+ else if(R.conv){name='Cumulus clouds';text='The air is unstable, but there is little energy: cumulus clouds will grow with tops at about '+km(R.el)+'. Turbulence inside.'}
+ else if(V.T0<=0&&V.dz>0&&R.env.some(e=>e.z<3000&&e.T>.5)){name='Freezing rain';text='Snow from the clouds melts in a warm layer aloft, and the drops fall into freezing air near the ground and freeze on everything they touch. Aircraft face extreme icing on take-off and landing, and departures are prohibited.'}
+ else if(HZ[0].fog){name='Fog at the ground';text='The air near the ground is saturated: fog. The inversion above stops it from mixing. The aerodrome is below minimum until the sun warms the ground.'}
+ else if(HZ.some(x=>x.ice>=2)){name='Layered cloud with icing';text='The moist layer is between 0 and −10 °C, the most dangerous range for icing. Crews pass through it quickly or choose a level above or below.'}
+ else if(HZ.some(x=>x.cloud)){name='Layered cloud';text='There is cloud, but no significant icing.'}
+ else{name='Clear and stable';text='No cloud: the air is dry'+(V.dTi>0?', and the inversion traps haze near the ground.':'.')}
+ const fr=R.fz===null?'above 12 km':R.fz===0?'at the surface':km(R.fz);
+ $('pName').textContent=name;$('pText').textContent=text;
+ const fs=[['Condensation level',R.lcl===null?'—':km(R.lcl)],['CAPE',Math.round(R.cape)+' J/kg'],['Freezing level',fr]];
+ if(R.conv)fs.push(['Cloud tops',km(R.el)]);
+ fs.push(['At '+FL(V.zp),`${sg(e.T)} °C, ${h.cloud?'in cloud':'outside cloud'}, icing: ${IC[h.ice]}, turbulence: ${TU[h.tur]}`]);
+ $('pFacts').innerHTML=fs.map(([a,b])=>`<span>${a}: <b>${b}</b></span>`).join('');
+ // список по слоям: собираем одинаковые участки
+ const seg=[];let cur=null;
+ for(const x of HZ){const key=(x.fog?'Fog at the ground. ':'')+(x.cloud?(x.cv?'Cumulonimbus/cumulus':'Layered cloud'):'No cloud')+(x.ice?', icing: '+IC[x.ice]:'')+(x.tur?', turbulence: '+TU[x.tur]+' ('+x.tw+')':'');
+  if(cur&&cur.key===key)cur.z1=x.z+250;else{cur={key,z0:x.z,z1:x.z+250,bad:x.ice>=2||x.tur>=2||x.fog};seg.push(cur)}}
+ $('lvls').innerHTML=seg.reverse().map(s=>`<div style="${s.bad?'border-left:4px solid #ff4d2e':''}"><b>${km(s.z0)}–${km(Math.min(s.z1,ZT))}</b><span>${s.key}</span></div>`).join('');
+ try{localStorage.setItem('wf-snd',JSON.stringify(V))}catch(e){}
+ if(reduce)draw()}
+function build(){const box=$('ctrls');box.innerHTML='';
+ for(const c of C){const el=document.createElement('label');el.className='sl';el.innerHTML=`<span>${c.l}</span><b></b><input type="range" min="${c.min}" max="${c.max}" step="${c.st}">`+(c.hint?`<small>${c.hint}</small>`:'');
+  const inp=el.querySelector('input'),b=el.querySelector('b');inp.value=V[c.k];const sh=()=>b.textContent=c.fmt?c.fmt(V[c.k])+(c.k==='zp'?'':c.u):V[c.k]+c.u;sh();
+  inp.oninput=()=>{V[c.k]=+inp.value;sh();update()};box.append(el)}}
+$('pre').querySelectorAll('.chip').forEach(x=>x.remove());
+for(const[n,p]of P){const b=document.createElement('button');b.className='chip';b.textContent=n;b.onclick=()=>{V=Object.assign({},p);build();update()};$('pre').append(b)}
+function resize(){const d=devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);draw()}
+new ResizeObserver(resize).observe(cv);
+build();update();resize();
+const T0=performance.now();if(!reduce)(function loop(){if(!document.hidden)draw((performance.now()-T0)/1000);requestAnimationFrame(loop)})();
+try{if('serviceWorker' in navigator&&window.top===window&&location.protocol==='https:')navigator.serviceWorker.register('../sw.js').catch(()=>{})}catch(e){}
+}
+</script>
+</body>
+</html>

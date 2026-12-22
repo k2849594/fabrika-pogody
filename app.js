@@ -9,6 +9,10 @@ const PAGES=[
 const here=(location.pathname.split('/').pop()||'index.html');
 const PILOT=[['route.html','Полёт по маршруту'],['metar.html','METAR и TAF'],['sounding.html','По вертикали'],['aviation.html','Справочник']];
 const KONT=[['level2.html','Синоптическая карта'],['continents.html','Погода континентов'],['compare.html','Сравнение континентов']];
+// Язык: английские страницы лежат в en/ и собираются скриптом tools/build-en.mjs. Выбор хранится в wf-lang
+const EN=document.documentElement.lang==='en';
+const langUrl=l=>(l==='en')===EN?here:(EN?'../':'en/')+here;
+if(!EN&&here==='index.html'){let l=null;try{l=localStorage.getItem('wf-lang')}catch(e){}if(l==='en')location.replace('en/index.html'+location.search+location.hash)}
 const cur=PILOT.some(p=>p[0]===here)?'aviation.html':KONT.some(p=>p[0]===here)?'level2.html':here;
 const nav=document.createElement('nav');nav.className='tabbar';nav.setAttribute('aria-label','Разделы');
 nav.innerHTML=PAGES.map(([h,n,ic])=>`<a href="${h}"${h===cur?' aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg><span>${n}</span></a>`).join('');
@@ -37,7 +41,13 @@ const secReset=()=>{const r=RST[here];if(!r)return null;const d=document.createE
  const ask=()=>{d.innerHTML=`<span>Стереть ${r[2]} на этом устройстве? Остальные разделы не изменятся.</span><button type="button" class="srb warn">Да, сбросить</button><button type="button" class="srb">Отмена</button>`;
   const [y,n]=d.querySelectorAll('button');y.onclick=()=>{try{r[1].forEach(k=>localStorage.removeItem(k))}catch(e){}location.reload()};n.onclick=()=>{idle();d.querySelector('button').focus()};n.focus()};
  idle();return d};
+// Переключатель языка: только на страницах, у которых есть обе версии
+const langBar=()=>{if(![...PAGES,...PILOT,...KONT].some(p=>p[0]===here))return;const d=document.createElement('div');d.className='lang';d.setAttribute('role','group');d.setAttribute('aria-label','Язык');
+ d.innerHTML=[['ru','RU','Русский'],['en','EN','English']].map(([l,t,n])=>`<a href="${langUrl(l)}" hreflang="${l}" lang="${l}" aria-label="${n}"${(l==='en')===EN?' aria-current="true"':''}>${t}</a>`).join('');
+ d.querySelectorAll('a').forEach(a=>a.onclick=e=>{try{localStorage.setItem('wf-lang',a.lang)}catch(x){}if(a.hasAttribute('aria-current'))e.preventDefault();else a.href=langUrl(a.lang)+location.search+location.hash});
+ nav.after(d)};
 const put=()=>{const s=document.querySelector('[data-tabbar]');if(s)s.replaceWith(nav);else document.body.prepend(nav);
+ langBar();
  const sn=document.querySelector('[data-subnav]');if(sn){const k=sn.dataset.subnav==='kont',d=document.createElement('nav');d.className='subnav'+(k?' kn':'');d.setAttribute('aria-label',k?'Разделы о континентах':'Разделы для пилотов');d.innerHTML=(k?KONT:PILOT).map(([h,n])=>`<a href="${h}"${h===here?' aria-current="page"':''}>${n}</a>`).join('');sn.replaceWith(d)}
  if(!document.querySelector('.credit')){const c=document.createElement('div');c.className='credit';const q=KINO[here];c.innerHTML=(q?`<figure class="kino"><blockquote>${q[0]}</blockquote><figcaption>— к/ф «${q[1]}», ${q[2]}</figcaption></figure>`:'')+'<p>Материал предназначен только для обучения и тренировки. Не используйте его для подготовки и выполнения реальных полётов: для этого существуют официальные метеосводки и прогнозы.</p><p>Сделано одним аэродинамичным лётчиком</p>';const sr=secReset();if(sr)c.prepend(sr);document.body.append(c)}};
 document.readyState==='loading'?document.addEventListener('DOMContentLoaded',put):put();

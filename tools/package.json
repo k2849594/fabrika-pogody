@@ -1,0 +1,7 @@
+{
+  "name": "fabrika-pogody-tools",
+  "private": true,
+  "type": "module",
+  "scripts": {"build": "node build-en.mjs"},
+  "devDependencies": {"acorn": "^8.0.0", "acorn-walk": "^8.0.0"}
+}

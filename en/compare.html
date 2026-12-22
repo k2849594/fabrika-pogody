@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Compare continents</title>
+<meta name="description" content="Two regions side by side: climate, flight hazards and a quiz.">
+<link rel="canonical" href="https://k2849594.github.io/fabrika-pogody/en/compare.html">
+<link rel="alternate" hreflang="ru" href="https://k2849594.github.io/fabrika-pogody/compare.html">
+<link rel="alternate" hreflang="en" href="https://k2849594.github.io/fabrika-pogody/en/compare.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Weather Factory">
+<meta property="og:locale" content="en_US">
+<meta property="og:url" content="https://k2849594.github.io/fabrika-pogody/en/compare.html">
+<meta property="og:title" content="Weather Factory – compare continents">
+<meta property="og:description" content="Two regions side by side: climate, flight hazards and a quiz.">
+<meta property="og:image" content="https://k2849594.github.io/fabrika-pogody/og-image-en.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Weather Factory: a cloud, the sun, a thunderstorm and an aircraft">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Weather Factory – compare continents">
+<meta name="twitter:description" content="Two regions side by side: climate, flight hazards and a quiz.">
+<meta name="twitter:image" content="https://k2849594.github.io/fabrika-pogody/og-image-en.png">
+<meta name="claude:search" content="A comparison of continental weather and climate in the game Weather Factory: two regions side by side, a table of flight hazards for every region (thunderstorms, icing, fog, turbulence, hurricanes, dust, frost), the main differences (hemisphere, mountains, ocean, monsoon, tropics) and a “Guess the region” quiz.">
+<meta name="theme-color" content="#2f7fd0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Weather">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="../icons/icon-192.png">
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../pilot.css">
+<link rel="stylesheet" href="../app.css">
+<script src="app.js"></script>
+<script src="kont.js"></script>
+<style>
+.stack{display:flex;flex-direction:column;gap:16px;margin-top:12px}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pick label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:14px}
+.pick select{appearance:none;-webkit-appearance:none;border:2px solid var(--line);background:var(--chip);color:var(--ink);border-radius:12px;min-height:44px;padding:0 10px;font:600 15px "Golos Text",sans-serif;width:100%}
+.pick select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.vs{display:flex;flex-direction:column;gap:10px}
+.vs .r{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.vs .r>b{grid-column:1/-1;font-size:13px;color:var(--soft);text-transform:uppercase;letter-spacing:.3px;margin-bottom:-4px}
+.vs .r>div{background:var(--chip);border-radius:12px;padding:8px 10px;font-size:14.5px;line-height:1.4;border-top:4px solid var(--c)}
+.vs .r ul{margin:0;padding-left:18px}
+.vs .hd>div{font:400 18px/1.15 "Russo One",sans-serif;background:var(--c);color:#fff;border:0}
+.vs .hd a{color:#fff;font:600 13px "Golos Text",sans-serif;display:block;margin-top:4px}
+.mini{display:flex;flex-direction:column;gap:4px}
+.mini span{display:grid;grid-template-columns:1fr 46px;gap:6px;align-items:center;font-size:13px}
+.mini i{display:flex;gap:2px}.mini i em{flex:1;height:9px;border-radius:2px;background:var(--line)}
+.mini .av1 em:nth-child(-n+1),.mini .av2 em:nth-child(-n+2),.mini .av3 em:nth-child(-n+3){background:var(--avc)}
+.mx{display:grid;grid-template-columns:minmax(84px,1.4fr) repeat(7,minmax(0,1fr));gap:3px;align-items:stretch}
+.mx .h{display:flex;align-items:flex-end;justify-content:center;padding:0 0 4px;font-size:12.5px;font-weight:700;line-height:1.1;text-align:center;border:0;background:none;color:var(--ink);cursor:pointer;min-height:44px;border-radius:8px}
+.mx .h[aria-pressed=true]{background:var(--chip);color:var(--acc)}
+@media(max-width:600px){.mx .h{writing-mode:vertical-rl;transform:rotate(180deg);align-items:center;justify-content:flex-end;padding:6px 0;min-height:86px}}
+.mx .n{font-weight:600;font-size:14px;display:flex;align-items:center;line-height:1.15;color:var(--ink);text-decoration:none}
+.mx .c{border:0;border-radius:8px;min-height:40px;cursor:pointer;font:700 14px "Golos Text",sans-serif;color:#fff;background:var(--avc)}
+.mx .c.av0{background:light-dark(#d4eedd,#1d3d2b);color:light-dark(#1f7a45,#7fd6a2)}
+.mx .c[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:1px}
+.mx .c:focus-visible,.mx .h:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.lgd{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13px}
+.lgd span{display:flex;align-items:center;gap:6px}.lgd i{width:14px;height:14px;border-radius:4px;background:var(--avc)}
+.lgd .av0 i{background:light-dark(#d4eedd,#1d3d2b)}
+.note{background:var(--chip);border-radius:12px;padding:10px 12px;font-size:15px;min-height:48px}
+.big{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px}
+.big>div{background:var(--chip);border-radius:14px;padding:12px;display:grid;grid-template-rows:subgrid;grid-row:span 3;gap:6px}
+.big nav{align-self:end}
+.big h4{margin:0;font:400 17px/1.2 "Russo One",sans-serif}
+.big p{margin:0;font-size:15px}
+.big nav{display:flex;flex-wrap:wrap;gap:6px}
+.big nav a{background:var(--panel);color:var(--ink);text-decoration:none;border-radius:10px;padding:4px 10px;font-weight:600;font-size:14px;min-height:36px;display:flex;align-items:center;gap:6px}
+.big nav a i,.qz button i{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
+.qz{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.qz button{border:2px solid transparent;background:var(--chip);color:var(--ink);border-radius:12px;min-height:48px;padding:4px 8px;font:600 14px/1.15 "Golos Text",sans-serif;cursor:pointer;display:flex;align-items:center;gap:6px;text-align:left}
+.qz button.ok{background:var(--ok);color:#fff}
+.qz button.no{border-color:var(--acc)}
+.qz button:disabled{cursor:default}
+.qz button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.qq{font-size:17px;font-weight:600;margin:0}
+#quiz{display:flex;flex-direction:column;gap:10px}.fb{margin:0;font-weight:600}.fb:empty{display:none}
+</style>
+</head>
+<body>
+<div data-tabbar></div>
+<div class="wrap">
+  <header>
+    <a class="brand" href="index.html">Weather Factory · Continents</a>
+    <h1>Compare continents</h1>
+    <p>How the weather of one region differs from another: what drives it, what it is like in winter and summer, and why it is dangerous for aircraft.</p>
+  </header>
+  <div data-subnav="kont"></div>
+  <div class="stack">
+    <div class="panel">
+      <h3>Two regions side by side</h3>
+      <div class="pick"><label>First<select id="sa"></select></label><label>Second<select id="sb"></select></label></div>
+      <div class="vs" id="vs"></div>
+    </div>
+    <div class="panel">
+      <h3>Flight hazards in all regions</h3>
+      <p class="muted">Tap a cell to find out why. Tap a hazard name to sort the regions.</p>
+      <div class="mx" id="mx" role="grid"></div>
+      <div class="lgd" id="lgd"></div>
+      <div class="note" id="note" aria-live="polite">Choose a cell in the table.</div>
+    </div>
+    <div class="panel">
+      <h3>Main differences</h3>
+      <div class="big" id="big"></div>
+    </div>
+    <div class="panel">
+      <h3>Guess the region</h3>
+      <div id="quiz"></div>
+    </div>
+  </div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+{
+const $=id=>document.getElementById(id),K=window.KONT,A=window.AVIA;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ld=()=>{try{return JSON.parse(localStorage.getItem('wf-kont'))||{}}catch(e){return{}}};
+const put=f=>{try{const s=ld();f(s);localStorage.setItem('wf-kont',JSON.stringify(s))}catch(e){}};
+const HEMI={N:'Northern: cyclones spin anticlockwise, January is winter.',S:'Southern: cyclones spin clockwise, January is summer.',NS:'Both hemispheres: vortices spin anticlockwise in the north and clockwise in the south.'};
+let a='europe',b='namerica';
+try{const q=new URLSearchParams(location.search);if(K.BY[q.get('a')])a=q.get('a');if(K.BY[q.get('b')])b=q.get('b')}catch(e){}
+if(a===b)b=a==='namerica'?'europe':'namerica';
+// ---------- два региона ----------
+const opts=v=>K.R.map(r=>`<option value="${r.id}"${r.id===v?' selected':''}>${esc(r.sh)}</option>`).join('');
+function vs(){$('sa').innerHTML=opts(a);$('sb').innerHTML=opts(b);
+ const X=K.BY[a],Y=K.BY[b],row=(t,f)=>`<div class="r"><b>${t}</b><div style="--c:${X.col}">${f(X)}</div><div style="--c:${Y.col}">${f(Y)}</div></div>`;
+ const mini=r=>`<div class="mini">${K.HZ.map((h,i)=>`<span>${esc(h)}<i class="av${r.hz[i]}" role="img" aria-label="${A.LV[r.hz[i]]}"><em></em><em></em><em></em></i></span>`).join('')}</div>`;
+ $('vs').innerHTML=`<div class="r hd"><div style="--c:${X.col}">${esc(X.n)}<a href="continents.html#${X.id}">Open map →</a></div><div style="--c:${Y.col}">${esc(Y.n)}<a href="continents.html#${Y.id}">Open map →</a></div></div>`
+ +row('Hemisphere',r=>esc(HEMI[r.hemi]))
+ +row('What drives the weather',r=>esc(r.engine))
+ +row('January',r=>`<b>${esc(r.lab[1])}.</b> ${esc(r.jan)}`)
+ +row('July',r=>`<b>${esc(r.lab[7])}.</b> ${esc(r.jul)}`)
+ +row('Main hazards',r=>esc(r.haz))
+ +row('Flight hazards',mini)
+ +row('Special winds',r=>esc(r.winds))
+ +row('Record',r=>esc(r.rec))
+ +row('Key point for pilots',r=>esc(r.pilot))
+ +row('How it differs from the others',r=>`<ul>${r.diff.map(d=>`<li>${esc(d)}</li>`).join('')}</ul>`)}
+$('sa').onchange=e=>{a=e.target.value;if(a===b)b=K.R.find(r=>r.id!==a).id;vs()};
+$('sb').onchange=e=>{b=e.target.value;if(a===b)a=K.R.find(r=>r.id!==b).id;vs()};
+vs();
+// ---------- таблица опасностей ----------
+let sortBy=-1,cell=null;
+function mx(){const rs=K.R.slice();if(sortBy>=0)rs.sort((x,y)=>y.hz[sortBy]-x.hz[sortBy]);
+ $('mx').innerHTML='<span></span>'+K.HZS.map((h,i)=>`<button class="h" data-h="${i}" aria-pressed="${sortBy===i}" title="${esc(K.HZ[i])}">${esc(h)}</button>`).join('')
+ +rs.map(r=>`<a class="n" href="continents.html#${r.id}">${esc(r.sh)}</a>`+r.hz.map((l,i)=>`<button class="c av${l}" data-r="${r.id}" data-i="${i}" aria-pressed="${cell===r.id+':'+i}" aria-label="${esc(r.n)}, ${esc(K.HZ[i])}: ${A.LV[l]}">${l||'–'}</button>`).join('')).join('');
+ $('mx').querySelectorAll('.h').forEach(e=>e.onclick=()=>{const i=+e.dataset.h;sortBy=sortBy===i?-1:i;mx()});
+ $('mx').querySelectorAll('.c').forEach(e=>e.onclick=()=>{const r=K.BY[e.dataset.r],i=+e.dataset.i;cell=r.id+':'+i;
+  $('note').innerHTML=`<b>${esc(r.n)} · ${esc(K.HZ[i])}: ${A.LV[r.hz[i]].toLowerCase()}.</b> ${esc(r.hzn[i])}`;mx()})}
+$('lgd').innerHTML=[0,1,2,3].map(l=>`<span class="av${l}"><i></i>${l||'–'} ${A.LV[l].toLowerCase()}</span>`).join('');
+mx();
+// ---------- главные различия ----------
+$('big').innerHTML=K.BIG.map(([h,t,rs])=>`<div><h4>${esc(h)}</h4><p>${esc(t)}</p><nav>${rs.map(id=>`<a href="continents.html#${id}" style="--c:${K.BY[id].col}"><i></i>${esc(K.BY[id].sh)}</a>`).join('')}</nav></div>`).join('');
+// ---------- викторина ----------
+let qi=0,score=0,order=K.QZ.map((_,i)=>i).sort(()=>Math.random()-.5),answered=false;
+function quiz(){
+ if(qi>=order.length){const best=Math.max(score,ld().quiz||0);put(s=>s.quiz=best);
+  $('quiz').innerHTML=`<p class="qq">Result: ${score} of ${order.length}</p><p class="muted">Best result: ${best} of ${order.length}.</p><div class="row"><button class="btn main" id="again">Try again</button></div>`;
+  $('again').onclick=()=>{qi=0;score=0;order.sort(()=>Math.random()-.5);quiz()};return}
+ const[q,ans,why]=K.QZ[order[qi]];answered=false;
+ $('quiz').innerHTML=`<span class="muted">Question ${qi+1} of ${order.length} · correct ${score}</span><p class="qq">${esc(q)}</p><div class="qz">${K.R.map(r=>`<button data-r="${r.id}" style="--c:${r.col}"><i></i>${esc(r.sh)}</button>`).join('')}</div><p class="fb" id="fb" aria-live="polite"></p>`;
+ $('quiz').querySelectorAll('.qz button').forEach(e=>e.onclick=()=>{if(answered)return;answered=true;const ok=e.dataset.r===ans;if(ok)score++;
+  $('quiz').querySelectorAll('.qz button').forEach(x=>{x.disabled=true;if(x.dataset.r===ans)x.classList.add('ok');else if(x===e)x.classList.add('no')});
+  $('fb').textContent=(ok?'Correct! ':'No, it is '+K.BY[ans].n+'. ')+why;
+  const nb=document.createElement('button');nb.className='btn main';nb.id='nq';nb.style.width='100%';nb.textContent=qi+1<order.length?'Next question':'Result';$('quiz').append(nb);nb.focus({preventScroll:true});
+  $('nq').onclick=()=>{qi++;quiz()}})}
+quiz();
+try{if('serviceWorker' in navigator&&window.top===window&&location.protocol==='https:')navigator.serviceWorker.register('../sw.js').catch(()=>{})}catch(e){}
+}
+</script>
+</body>
+</html>
