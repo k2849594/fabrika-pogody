@@ -34,7 +34,7 @@ header p{margin:0;max-width:75ch;opacity:.92}
 .tg{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer;font-weight:600}
 .tg input{width:22px;height:22px;accent-color:var(--acc)}
 .btn{border:0;border-radius:12px;min-height:44px;padding:0 16px;font:600 15px "Golos Text",sans-serif;cursor:pointer;background:var(--chip);color:var(--ink)}
-.btn.main{background:var(--acc);color:#fff}
+.btn.main{display:inline-block;margin-top:0;background:var(--acc);color:#fff}
 .btn:disabled{opacity:.45;cursor:default}
 .row{display:flex;gap:8px;flex-wrap:wrap}.row .btn{flex:1 1 auto}
 #toast{visibility:hidden;position:fixed;left:50%;transform:translate(-50%,140%);background:var(--acc);color:#fff;padding:12px 20px;border-radius:14px;font-weight:700;transition:transform .3s,visibility .3s;z-index:9;max-width:calc(100% - 32px);text-align:center}
