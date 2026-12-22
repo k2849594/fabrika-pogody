@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Посещаемость — Фабрика погоды</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#2f7fd0">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="stylesheet" href="fonts/fonts.css">
+<script src="stat.js"></script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#2f7fd0,#0b1622);--panel:light-dark(#ffffff,#132233);--ink:light-dark(#0e1c2b,#e8eef4);--soft:light-dark(#5a6b7c,#9fb0c0);--line:light-dark(#dde5ec,#22364a);--new:light-dark(#f47230,#e76624);--back:light-dark(#257de0,#338ced)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Golos Text",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:860px;margin:auto;padding:max(20px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 28px max(16px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:14px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;color:#fff}
+.top a{color:#fff;font-size:14px}
+h1{font:400 clamp(26px,6vw,38px)/1.1 "Russo One",sans-serif;margin:0}
+h2{font:600 17px/1.3 "Golos Text",sans-serif;margin:0}
+button{font:600 14px "Golos Text",sans-serif;min-height:44px;border-radius:12px;padding:0 14px;cursor:pointer;border:0;color:inherit}
+button:focus-visible,a:focus-visible,summary:focus-visible,.col:focus-visible{outline:3px solid #ffb300;outline-offset:2px}
+#re{background:rgba(255,255,255,.18);color:#fff}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.box{background:var(--panel);border-radius:18px;padding:16px}
+.tile{padding:14px;display:flex;flex-direction:column;gap:2px}
+.tile .l,.sub{color:var(--soft);font-size:14px}
+.tile b{font:600 34px/1.15 "Golos Text",sans-serif}
+.tile .d{font-size:13px;line-height:1.5}
+.sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.n{background:var(--new)}.b{background:var(--back)}
+.hd{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 12px}
+.seg{display:flex;background:light-dark(#eef3f7,#1b2d40);border-radius:12px}
+.seg button{background:transparent;color:var(--soft)}
+.seg button[aria-pressed=true]{background:var(--back);color:#fff;background:light-dark(#1f6bc4,#2a6fbd)}
+.lg{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;margin:10px 0 6px}
+.plot{position:relative;height:200px;margin:14px 0 0 30px}
+.gl{position:absolute;left:0;right:0;border-top:1px solid var(--line)}
+.gl span{position:absolute;right:100%;top:-9px;margin-right:8px;font-size:12px;line-height:18px;color:var(--soft)}
+.cols{position:absolute;inset:0;display:flex}
+.col{flex:1;position:relative;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px;border-radius:6px;outline-offset:-1px}
+.col:hover,.col.on{background:light-dark(rgba(14,28,43,.06),rgba(255,255,255,.07))}
+.col i{display:block;width:min(24px,72%)}
+.col i:first-of-type{border-radius:4px 4px 0 0}
+.xs{display:flex;margin-left:30px;height:24px}
+.xs span{flex:1;position:relative}
+.xs em{position:absolute;left:50%;transform:translateX(-50%);top:6px;font-style:normal;font-size:12px;color:var(--soft);white-space:nowrap}
+#tip{min-height:24px;font-size:14px;margin-top:10px}
+#tip b{font-weight:600}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:15px;margin-top:8px}
+th{font-weight:500;color:var(--soft);font-size:13px}
+th,td{padding:9px 4px;text-align:right;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+details .in{font-size:14px;color:var(--soft)}
+details p{margin:0 0 10px}
+#msg{background:#fff3cd;color:#533f03;border-radius:14px;padding:12px 14px;font-size:15px}
+.me{display:flex;gap:12px;align-items:center;min-height:44px;cursor:pointer}
+.me input{width:22px;height:22px;flex:none;accent-color:#257de0}
+.foot{text-align:center;color:rgba(255,255,255,.85);font-size:13px;margin:4px 0 0}
+[hidden]{display:none!important}
+@media(max-width:420px){.tile{padding:12px 10px}.tile b{font-size:28px}.tile .d{font-size:12.5px}.sw{margin-right:4px}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="top"><div><a href="./">Фабрика погоды</a><h1>Посещаемость</h1></div><button id="re">Обновить</button></div>
+  <div id="msg" role="status" hidden></div>
+  <div class="tiles">
+    <div class="box tile"><span class="l">Сегодня</span><b id="t0">…</b><span class="d" id="d0"></span></div>
+    <div class="box tile"><span class="l">Вчера</span><b id="t1">…</b><span class="d" id="d1"></span></div>
+    <div class="box tile"><span class="l">Всего</span><b id="tA">…</b><span class="d">разных игроков за всё время</span></div>
+  </div>
+  <section class="box">
+    <div class="hd"><h2>Игроки по дням</h2><div class="seg" role="group" aria-label="Период"><button data-n="14" aria-pressed="true">14 дней</button><button data-n="30" aria-pressed="false">30 дней</button></div></div>
+    <div class="lg"><span><i class="sw n"></i>Новые</span><span><i class="sw b"></i>Вернулись</span></div>
+    <div class="plot" id="plot"></div><div class="xs" id="xs"></div>
+    <div id="tip" aria-live="polite"></div>
+  </section>
+  <section class="box"><h2>Таблица</h2>
+    <table><thead><tr><th>День</th><th>Новые</th><th>Вернулись</th><th>Всего</th></tr></thead><tbody id="tb"></tbody></table></section>
+  <section class="box">
+    <label class="me"><input type="checkbox" id="me"><span>Не считать мои заходы из этого браузера</span></label>
+    <details><summary>Как это считается</summary><div class="in">
+      <p>«Новый» — игра открыта на этом устройстве впервые. «Вернулся» — на нём уже играли в другой день. Каждое устройство считается один раз в день, день начинается в полночь по Москве.</p>
+      <p>Счётчик различает устройства и браузеры, а не самих людей. Один человек с телефоном и компьютером — это двое. Игра, открытая в Телеграме, в Safari и с экрана «Домой», тоже считается отдельно.</p>
+      <p>Если игрок очистил данные браузера, он снова станет новым. Safari на iPhone может сделать это сам, если не заходить на сайт больше недели. Игр без интернета здесь нет.</p></div></details>
+  </section>
+  <p class="foot">Сделано одним аэродинамичным лётчиком</p>
+</main>
+<script>
+{
+const S=window.WFSTAT,$=id=>document.getElementById(id),CK='wf-statcache';
+const M=['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
+const nice=d=>`${+d.slice(8)} ${M[d.slice(5,7)-1]}`;
+const val=v=>v==null?'—':v.toLocaleString('ru-RU');
+const sum=r=>r.n==null||r.b==null?null:r.n+r.b;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let cache={};try{cache=JSON.parse(localStorage.getItem(CK))||{}}catch(e){}
+let N=14,run=0,times=[];
+
+// Сервис разрешает 30 запросов за 10 секунд, держимся чуть ниже
+const slot=async()=>{for(;;){const t=Date.now();times=times.filter(x=>t-x<11e3);if(times.length<26){times.push(t);return}await sleep(300)}};
+// Нет такого счётчика (404) — это честный ноль; любая другая ошибка — «нет данных»
+const get=async k=>{for(let i=0;i<2;i++){await slot();try{
+  const r=await fetch(`${S.API}get/${S.NS}/${k}`,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});
+  if(r.status===404)return 0;
+  if(r.ok){const v=(await r.json()).value;if(typeof v==='number')return v}
+  if(r.status===429)await sleep(10e3)}catch(e){}}return null};
+
+const days=()=>{const a=[];for(let i=0;i<N;i++){const d=S.day(i);if(d<S.START)break;a.push(d)}return a};
+const rows=new Map();
+const row=d=>rows.get(d)||cache[d]||{};
+
+const tile=(i,d)=>{const r=row(d),ok=d>=S.START;$('t'+i).textContent=ok?(r.n===undefined?'…':val(sum(r))):'—';
+  $('d'+i).innerHTML=ok&&r.n!==undefined?`<i class="sw n"></i>${val(r.n)} новых<br><i class="sw b"></i>${val(r.b)} верн.`:ok?'':'ещё не считали'};
+const tip=d=>{const r=row(d);$('tip').innerHTML=`<b>${nice(d)}</b>: новых ${val(r.n)}, вернулись ${val(r.b)}, всего ${val(sum(r))}`;
+  document.querySelectorAll('.col').forEach(c=>c.classList.toggle('on',c.dataset.d===d))};
+const draw=()=>{
+  tile(0,S.day());tile(1,S.day(1));
+  const ds=days(),slots=Array.from({length:N},(_,i)=>{// пока дней мало, оставляем место справа
+    return ds.length===N?ds[N-1-i]:ds[ds.length-1-i]});
+  const mx=Math.max(4,...ds.map(d=>sum(row(d))||0));
+  const p=10**Math.floor(Math.log10(mx/4)),st=Math.max(1,[1,2,5,10].map(x=>x*p).find(x=>x*4>=mx)),top=st*Math.ceil(mx/st);
+  let g='';for(let v=0;v<=top;v+=st)g+=`<div class="gl" style="bottom:${100*v/top}%"><span>${v.toLocaleString('ru-RU')}</span></div>`;
+  $('plot').innerHTML=g+'<div class="cols">'+slots.map(d=>{if(!d)return'<div style="flex:1"></div>';const r=row(d);
+    const bar=(v,c)=>v?`<i class="${c}" style="height:calc(${100*v/top}% - ${c==='n'&&r.b?2:0}px)"></i>`:'';
+    return`<div class="col" tabindex="0" role="img" data-d="${d}" aria-label="${nice(d)}: новых ${val(r.n)}, вернулись ${val(r.b)}">${bar(r.n,'n')}${bar(r.b,'b')}</div>`}).join('')+'</div>';
+  const step=N===14?3:7;
+  $('xs').innerHTML=slots.map((d,i)=>`<span>${d&&i%step===0?`<em>${nice(d)}</em>`:''}</span>`).join('');
+  document.querySelectorAll('.col').forEach(c=>{const f=()=>tip(c.dataset.d);c.onpointerenter=f;c.onclick=f;c.onfocus=f});
+  $('tb').innerHTML=ds.map(d=>{const r=row(d);return`<tr><td>${nice(d)}</td><td>${r.n===undefined?'…':val(r.n)}</td><td>${r.b===undefined?'…':val(r.b)}</td><td>${r.n===undefined?'…':val(sum(r))}</td></tr>`}).join('');
+  $('tip').textContent='Нажмите на столбик, чтобы увидеть числа за день.';
+};
+const refresh=async()=>{
+  const me=++run;let bad=false;rows.clear();$('msg').hidden=true;$('re').disabled=true;$('re').textContent='Загружаю…';draw();
+  const all=get(S.ALL).then(v=>{if(me!==run)return;$('tA').textContent=val(v);if(v==null)bad=true});
+  const one=async d=>{if(cache[d]||me!==run)return;const[n,b]=await Promise.all([get(S.key(d,'new')),get(S.key(d,'back'))]);if(me!==run)return;
+    rows.set(d,{n,b});if(n==null||b==null)bad=true;
+    // Дни старше вчерашнего уже не меняются, запоминаем их
+    else if(d<S.day(1)){cache[d]={n,b};try{localStorage.setItem(CK,JSON.stringify(cache))}catch(e){}}
+    draw()};
+  await Promise.all([all,...days().map(one)]);
+  if(me!==run)return;
+  $('re').disabled=false;$('re').textContent='Обновить';
+  if(bad){$('msg').textContent='Часть данных не загрузилась. Проверьте интернет и нажмите «Обновить». Прочерк означает «нет данных», а не ноль.';$('msg').hidden=false}
+};
+document.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{N=+b.dataset.n;document.querySelectorAll('[data-n]').forEach(x=>x.setAttribute('aria-pressed',x===b));refresh()});
+$('re').onclick=refresh;
+try{$('me').checked=!!localStorage.getItem(S.OFF);$('me').onchange=()=>{$('me').checked?localStorage.setItem(S.OFF,'1'):localStorage.removeItem(S.OFF)}}catch(e){}
+refresh();
+}
+</script>
+</body>
+</html>

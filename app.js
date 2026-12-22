@@ -53,6 +53,9 @@ const put=()=>{const s=document.querySelector('[data-tabbar]');if(s)s.replaceWit
 document.readyState==='loading'?document.addEventListener('DOMContentLoaded',put):put();
 // Обратная связь с медалями — отдельным файлом
 {const f=document.createElement('script');f.src='fb.js';f.defer=true;document.head.append(f)}
+// Счётчик посещаемости. Был ли игрок раньше, проверяем сразу, пока страница ничего не сохранила
+{let k='0';try{if(Object.keys(localStorage).some(x=>/^wf/.test(x)&&!/^wf-(no)?stat/.test(x)))k='1'}catch(e){}
+ const f=document.createElement('script');f.src='stat.js';f.dataset.known=k;document.head.append(f)}
 
 // Уровни опасности для полётов
 const LV=['Не опасно','Осторожно','Опасно','Очень опасно'];
