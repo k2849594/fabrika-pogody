@@ -10,7 +10,7 @@
 const SEND={mode:'telegram',user:'k2849594'};
 
 const KEY='wf-fb';
-const NAMES={'index.html':'Home','local.html':'Level 1: local weather','level2.html':'Level 2: synoptic chart','phenomena.html':'Phenomena workshop','continents.html':'World weather','compare.html':'Compare continents','aviation.html':'Pilot’s reference','route.html':'Route flight','metar.html':'METAR and TAF','sounding.html':'Vertical atmosphere'};
+const NAMES={'index.html':'Home','local.html':'Level 1: local weather','level2.html':'Level 2: synoptic chart','phenomena.html':'Phenomena workshop','continents.html':'World weather','compare.html':'Compare continents','aviation.html':'Pilot’s reference','route.html':'Route flight','decision.html':'Go or no-go','metar.html':'METAR and TAF','sounding.html':'Vertical atmosphere'};
 const TYPES=[['bug','Bug','🐞'],['idea','Idea','💡'],['fog','Unclear','🤔'],['love','Praise','☀️']];
 // Звания по числу донесений
 const RANKS=[[1,'Freelance Observer','for your first report'],[2,'Junior Precipitation Informer','two reports'],[3,'Honorary Tipster','three reports: trust well earned'],[5,'Senior Forecaster-Informant','five reports'],[8,'Distinguished Aviation Tattletale','eight reports, cyclones are trembling'],[12,'Chief Informant of the Atmosphere','twelve reports: the weather is under surveillance'],[20,'Marshal of Meteorological Vigilance','twenty reports, only the stratosphere is higher']];

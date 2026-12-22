@@ -136,6 +136,11 @@ h2{color:#fff;font:400 24px "Russo One",sans-serif;margin:26px 0 12px}
 
   <h2>Для пилотов</h2>
   <div class="cards">
+    <a class="card" href="decision.html">
+      <div class="pic" style="background:linear-gradient(160deg,#7a5bd0,#3d2a86)"><span>Игра</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-8M12 14L5 7M12 14l7-7"/><path d="M5 11.5V7h4.5M19 11.5V7h-4.5"/><circle cx="12" cy="4" r="1.8" fill="#ffd84a" stroke="none"/></svg></div>
+      <div class="bd"><h3>Решение на вылет</h3><p>Восемь рейсов со сводками и прогнозами. Лететь, ждать или уйти на запасной? В конце каждого рейса разбор ошибок.</p>
+        <div class="meta"><div class="bar"><i id="b6"></i></div><span id="t6">0 из 24 ★</span></div></div></a>
     <a class="card" href="route.html">
       <div class="pic" style="background:linear-gradient(160deg,#ff7a52,#c2361b)"><span>Игра</span>
         <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6" stroke-dasharray="2 2"><path d="M3 19C7 9 13 17 21 5"/><circle cx="3" cy="19" r="1.6" fill="#fff" stroke="none"/><circle cx="21" cy="5" r="1.6" fill="#fff" stroke="none"/></svg></div>
@@ -165,7 +170,8 @@ const set=(i,n,t)=>{$('b'+i).style.width=(100*n/t)+'%';$('t'+i).textContent=n+' 
 set(1,a,16);set(2,b,11);set(3,c,85);
 const kd=Object.keys(get('wf-kont').done||{}).length;$('b5').style.width=(100*kd/27)+'%';$('t5').textContent=kd+' из 27';
 const st=Object.values(get('wf-route').done||{}).reduce((x,y)=>x+y,0);$('b4').style.width=(100*st/15)+'%';$('t4').textContent=st+' из 15 ★';
-const KEYS=['wf-v1','wf2-v1','wf3-v1','wf-kont','wf-route','wf-metar','wf-quiz','wf-snd'];
+const sd=Object.values(get('wf-dec').done||{}).reduce((x,y)=>x+y,0);$('b6').style.width=(100*sd/24)+'%';$('t6').textContent=sd+' из 24 ★';
+const KEYS=['wf-v1','wf2-v1','wf3-v1','wf-kont','wf-route','wf-dec','wf-metar','wf-quiz','wf-snd'];
 const rstIdle=()=>{$('rst').innerHTML='<button class="rb" id="rstAsk">Сбросить весь прогресс</button>';$('rstAsk').onclick=rstConfirm};
 const rstConfirm=()=>{$('rst').innerHTML='<span>Стереть все открытые явления, очки и задания во всех разделах на этом устройстве? Чтобы сбросить один раздел, используйте кнопку внизу его экрана. <i class="rq">«От полётов отстранить, 100 грамм не давать, назначить дежурным… вечным дежурным по аэродрому» (к/ф «В бой идут одни старики»)</i></span><button class="rb warn" id="rstYes">Да, сбросить</button><button class="rb" id="rstNo">Отмена</button>';
  $('rstYes').onclick=()=>{try{KEYS.forEach(k=>localStorage.removeItem(k))}catch(e){}location.reload()};$('rstNo').onclick=rstIdle;$('rstNo').focus()};

@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Go or no-go</title>
+<meta name="description" content="Read the reports and the forecast and decide: go, wait or divert. 8 flights with a debrief of your mistakes.">
+<link rel="canonical" href="https://k2849594.github.io/fabrika-pogody/en/decision.html">
+<link rel="alternate" hreflang="ru" href="https://k2849594.github.io/fabrika-pogody/decision.html">
+<link rel="alternate" hreflang="en" href="https://k2849594.github.io/fabrika-pogody/en/decision.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Weather Factory">
+<meta property="og:locale" content="en_US">
+<meta property="og:url" content="https://k2849594.github.io/fabrika-pogody/en/decision.html">
+<meta property="og:title" content="Weather Factory – go or no-go">
+<meta property="og:description" content="Read the reports and the forecast and decide: go, wait or divert. 8 flights with a debrief of your mistakes.">
+<meta property="og:image" content="https://k2849594.github.io/fabrika-pogody/og-image-en.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Weather Factory: a cloud, the sun, a thunderstorm and an aircraft">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Weather Factory – go or no-go">
+<meta name="twitter:description" content="Read the reports and the forecast and decide: go, wait or divert. 8 flights with a debrief of your mistakes.">
+<meta name="twitter:image" content="https://k2849594.github.io/fabrika-pogody/og-image-en.png">
+<meta name="claude:search" content="The Go or no-go game: eight flights with METAR reports, TAF forecasts and SIGMETs. Decide whether to go, wait, cancel or divert, and get a debrief: fog, thunderstorms, freezing rain, crosswind, blizzard and volcanic ash.">
+<meta name="theme-color" content="#2f7fd0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Weather">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="../icons/icon-192.png">
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../pilot.css">
+<link rel="stylesheet" href="../app.css">
+<script src="app.js"></script>
+<style>
+.mis{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-top:12px;padding-bottom:2px}
+.mis::-webkit-scrollbar{display:none}
+.mis button{flex:none;border:2px solid rgba(255,255,255,.5);background:transparent;color:#fff;border-radius:14px;min-height:52px;padding:4px 14px;font:600 14px/1.2 "Golos Text",sans-serif;cursor:pointer;text-align:left}
+.mis button small{display:block;font-size:12px;opacity:.85;letter-spacing:1px}
+.mis button[aria-pressed=true]{background:#fff;color:#0e1c2b;border-color:#fff}
+.mis button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.panel p{margin:0}
+.mis,.main{scroll-margin-top:12px}
+@media(min-width:901px){.mis,.main{scroll-margin-top:72px}}
+.where{align-self:flex-start;border-radius:999px;padding:4px 12px;font-weight:700;font-size:13px;background:light-dark(#e3effb,#1b3550);color:light-dark(#174f8c,#a9d2ff)}
+.strip{display:grid;grid-template-columns:auto minmax(36px,1fr) auto;gap:4px 10px;align-items:center}
+.strip .end{display:flex;flex-direction:column;font-weight:700;line-height:1.25}
+.strip .end small{font:600 13px ui-monospace,Menlo,monospace;color:var(--soft)}
+.strip .end:last-of-type{text-align:right}
+.strip .ln{position:relative;height:34px}
+.strip .ln:before{content:"";position:absolute;left:0;right:0;top:16px;border-top:2px dashed var(--soft)}
+.strip svg{position:absolute;top:2px;width:30px;height:30px;transform:translateX(-50%) rotate(90deg);fill:var(--acc)}
+.rep{display:flex;flex-direction:column;gap:6px}
+.rep h4{margin:0;font-size:14px;font-weight:700}
+.code{background:#0d1a29;color:#e8eef4;border-radius:14px;padding:10px;display:flex;flex-wrap:wrap;gap:6px;font:600 15px/1.3 ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+.code button,.code span{font:inherit;color:inherit;background:rgba(255,255,255,.08);border:2px solid transparent;border-radius:8px;padding:5px 7px;min-height:36px}
+.code button{cursor:pointer}
+.code button[aria-pressed=true]{border-color:#ffb020;background:rgba(255,176,32,.18)}
+.code button:focus-visible{outline:3px solid var(--acc)}
+.code .brk{flex-basis:100%;height:0;min-height:0;padding:0;border:0;background:none}
+.code .hit{border-color:#3ddc84}.code .miss{border-color:#ff6b7d}
+.dc{font-size:14px;background:light-dark(#fff7e0,#3a2f12);border-radius:10px;padding:8px 12px}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{border:2px solid var(--line);background:var(--chip);color:var(--ink);border-radius:14px;padding:10px 14px;min-height:60px;text-align:left;cursor:pointer;font:15px/1.35 "Golos Text",sans-serif}
+.opt b{display:block;font:400 18px/1.25 "Russo One",sans-serif}
+.opt[aria-checked=true]{border-color:var(--acc);background:light-dark(#fff0ed,#2a1a18)}
+.opt:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.rul{margin:0;padding-left:20px;font-size:14px;display:flex;flex-direction:column;gap:6px}
+.rwy{display:flex;gap:14px;align-items:center}
+.rwy svg{flex:none;width:112px;height:112px}
+.stars{font:400 28px "Russo One",sans-serif;color:#ffb020;letter-spacing:4px}
+.ev{border-radius:12px;padding:10px 12px;font-size:15px;display:flex;flex-direction:column;gap:6px}
+.ev.b{background:light-dark(#ffe3e6,#3a1219)}.ev.w{background:light-dark(#fff3e0,#3a2a12)}.ev.o{background:light-dark(#e3f7ea,#12301e)}
+.kl{display:flex;flex-direction:column;gap:6px;font-size:14px}
+.kl div{background:var(--chip);border-radius:10px;padding:8px 10px;border-left:5px solid #d11f3a}
+.kl div.hit{border-left-color:var(--ok)}
+.kl code{font:700 14px ui-monospace,Menlo,monospace}
+.tl{display:grid;grid-template-columns:minmax(76px,auto) 1fr;gap:6px 10px;align-items:center;font-size:13px;font-weight:600}
+.tl .bar{position:relative;height:24px;background:var(--chip);border-radius:6px;overflow:hidden}
+.tl .bar i{position:absolute;top:0;bottom:0;border-radius:4px}
+.tl .bar u{position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:var(--ink)}
+.tl .bar u.alt{background:repeating-linear-gradient(var(--ink) 0 4px,transparent 4px 7px)}
+.tl .ax{display:flex;justify-content:space-between;color:var(--soft);font-weight:500}
+.L0{background:#1f9d55}.L1{background:#f0a020}.L2{background:#d11f3a}
+.leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--soft)}
+.leg span{display:flex;align-items:center;gap:6px}
+.leg i{width:14px;height:14px;border-radius:4px;flex:none}
+.leg i.m1,.leg i.m2{width:3px;border-radius:0;background:var(--ink)}
+.leg i.m2{background:repeating-linear-gradient(var(--ink) 0 4px,transparent 4px 7px)}
+</style>
+</head>
+<body>
+<div data-tabbar></div>
+<div class="wrap">
+  <header>
+    <a class="brand" href="index.html">Weather Factory · Pilot</a>
+    <h1>Go or no-go</h1>
+    <p>You are the captain. Read the reports and the forecast, mark what matters and decide: go, wait or divert. Every flight ends with a debrief of your mistakes.</p>
+  </header>
+  <div data-subnav></div>
+  <div class="mis" id="mis"></div>
+  <div class="main" id="play">
+    <div class="col">
+      <div class="panel">
+        <span class="where" id="where"></span>
+        <h3 id="name"></h3>
+        <div class="strip" id="strip"></div>
+        <p id="brief"></p>
+        <div class="facts" id="facts"></div>
+        <div class="rwy" id="rwy"></div>
+      </div>
+      <div class="panel">
+        <h3>Reports and forecasts</h3>
+        <p class="muted">Tap a code group to decode it and mark it as important. Tap again to remove the mark. Mark only what the decision depends on.</p>
+        <div id="reps" class="col"></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="panel">
+        <h3>Your decision</h3>
+        <div class="opts" id="opts" role="radiogroup" aria-label="Your decision"></div>
+        <p class="muted" id="cnt"></p>
+        <button class="btn main" id="ok" disabled>Confirm decision</button>
+      </div>
+      <div class="panel">
+        <h3>Rules of the game</h3>
+        <ul class="rul">
+          <li>All times are universal time (UTC). Moscow is 3 hours ahead.</li>
+          <li>At your arrival time the destination forecast must be at or above minimums.</li>
+          <li>You need at least one alternate with weather at or above minimums from one hour before to one hour after arrival.</li>
+          <li>TEMPO and PROB mean a temporary or possible deterioration. They do not forbid departure, but you need extra fuel and a reliable alternate.</li>
+          <li>Two stars for the right decisions and one for finding the key groups in the reports.</li>
+        </ul>
+        <p class="muted">Minimums and rules are simplified, and the reports are invented for training.</p>
+      </div>
+    </div>
+  </div>
+  <div class="main" id="result" hidden></div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+{
+const $=id=>document.getElementById(id),A=window.AVIA;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const AP={UUEE:'Moscow',UWKD:'Kazan',UWGG:'Nizhny Novgorod',UWKE:'Nizhnekamsk',UWUU:'Ufa',USTR:'Tyumen',USSS:'Yekaterinburg',ULLI:'Saint Petersburg',ULMM:'Murmansk',ULAA:'Arkhangelsk',UNNT:'Novosibirsk',ULOO:'Pskov',ULPB:'Petrozavodsk',UNKL:'Krasnoyarsk',UOOO:'Norilsk',UOII:'Igarka',UHHH:'Khabarovsk',UHPP:'Petropavlovsk-Kamchatsky'};
+// Сводка: группы через пробел, “|” – новая строка, “_” – пробел внутри группы.
+// “*” – главная группа, “*a:” – несколько групп об одном и том же, достаточно найти одну.
+// Решение: v – o верно, w безопасно, но не лучшее, b ошибка; go – перейти к следующему шагу.
+const F=[
+ {n:'Morning fog',from:'UUEE',to:'UWKD',av:['tuman:rad'],st:[
+  {t:'g',b:'The flight is ready and the passengers are waiting. In Kazan a calm clear night has ended in fog. You have fuel to Kazan, to the alternate and for 30 more minutes.',
+   f:[['Planned departure','04:00'],['Flight time','1 h 20 min'],['Arrival','05:20'],['Alternate','Nizhny Novgorod'],['Minimums','550 m, 200 feet']],
+   r:['METAR UWKD 140330Z 00000MPS *a:0200 *a:FG *a:VV001 04/04 Q1027 NOSIG','TAF UWKD 140200Z 1403/1503 VRB01MPS *a:0200 *a:FG *a:VV001 | *b:BECMG *b:1406/1408 20003MPS 9999 *b:NSW SCT020','METAR UWGG 140330Z 20003MPS 9999 SCT030 07/03 Q1026 NOSIG'],
+   o:[{v:'w',n:'Go as planned',s:'The fog may clear early',r:'At 05:20 the fog was there, just as forecast. You held for 30 minutes, diverted to Nizhny Novgorod and had to fly the passengers to Kazan again. It was safe because the alternate was good, but the forecast for your arrival time was below minimums, and you may not depart on that.'},
+    {v:'o',n:'Wait until 07:00',s:'Arrival moves to 08:20',r:'You waited until the forecast for your arrival time was good.',go:1},
+    {v:'w',n:'Cancel the flight',s:'It is fog, nothing to be done',r:'Safe but hasty: the forecast had the fog gone by 08:00. A three-hour wait would have been enough.'}],
+   why:'This is overnight radiation fog: the sun will warm the ground and it will clear. BECMG 1406/1408 promises good weather by 08:00. An improvement counts from the end of the period, so you should arrive after 08:00.',
+   tl:{a:3,z:12,rows:[['Fog',3,8,2],['Clear sky',8,12,0]],m:[[5.33,'Planned arrival, 05:20'],[8.33,'Arrival after waiting, 08:20']]}},
+  {t:'a',b:'It is 08:00 and you are approaching Kazan. The controller passes the latest report. Some mist remains, and the passengers are worried you will turn back.',
+   f:[['Minimums','550 m, 200 feet'],['Fuel','alternate plus 30 min of holding']],pos:80,
+   r:['METAR UWKD 140800Z 20003MPS *3000 *a:BR *SCT008 08/07 Q1027 NOSIG','METAR UWGG 140800Z 20004MPS 9999 SCT030 11/05 Q1026 NOSIG'],
+   o:[{v:'o',n:'Make the approach',s:'The weather is above minimums',r:'The runway appeared long before decision height. A smooth landing at 08:20.'},
+    {v:'w',n:'Hold',s:'Let the mist clear completely',r:'You landed 30 minutes later but burned your reserve for no reason: the weather was above minimums from the start.'},
+    {v:'w',n:'Divert to the alternate',s:'Mist is almost fog',r:'You landed in Nizhny Novgorod although Kazan was open. Safe, but unnecessary.'}],
+   why:'Visibility is 3000 m against a minimum of 550 m, and SCT clouds do not form a ceiling. Mist (BR) means visibility from 1 to 5 km, not fog. Caution is good, but the comparison with minimums decides.'}]},
+ {n:'A scary forecast',from:'UWUU',to:'USTR',av:['tuman:mist','osadki:rain'],st:[
+  {t:'g',b:'The first officer reads the Tyumen forecast, sees fog and suggests staying home. Check what time that fog is forecast for.',
+   f:[['Planned departure','05:00'],['Flight time','1 h 10 min'],['Arrival','06:10'],['Alternate','Yekaterinburg'],['Minimums','550 m, 200 feet']],
+   r:['METAR USTR 140430Z 24005MPS 9999 -SHRA SCT030 14/09 Q1012 NOSIG','TAF USTR 140200Z 1403/1503 24005MPS 9999 SCT030 | TEMPO 1403/1409 -SHRA BKN020 | *a:PROB40 *a:1501/1503 0400 FG','METAR USSS 140430Z 25005MPS 9999 SCT033 13/07 Q1013 NOSIG'],
+   o:[{v:'o',n:'Go as planned',s:'The weather is good at arrival',r:'Light rain on the approach, visibility over 10 km. You landed at 06:10, and the fog came only at night.'},
+    {v:'w',n:'Wait 3 hours',s:'See what the fog does',r:'Nothing changed: the fog was forecast only for the following night. The flight was late for no reason.'},
+    {v:'w',n:'Cancel the flight',s:'There is fog in the forecast',r:'The fog was forecast from 01 to 03 the next day, 19 hours after arrival. The flight could have gone without trouble.'}],
+   why:'In a forecast the time matters as much as the weather. PROB40 1501/1503 is already the 15th, at night. At 06:10 there is only light shower rain from the TEMPO group, and visibility in it is good.',
+   tl:{a:3,z:27,rows:[['Main',3,27,0],['TEMPO',3,9,1],['PROB40',25,27,2]],m:[[6.17,'Arrival, 06:10']]}}]},
+ {n:'Thunderstorm in Moscow',from:'UWKD',to:'UUEE',av:['groza:multi','groza:downburst'],st:[
+  {t:'g',b:'It is summer and a cold front is nearing Moscow. Kazan is sunny. Decide what to do with the flight and how much fuel to take.',
+   f:[['Planned departure','12:00'],['Flight time','1 h 30 min'],['Arrival','13:30'],['Alternate','Nizhny Novgorod'],['Minimums','550 m, 200 feet']],
+   r:['METAR UUEE 141130Z 22006MPS 9999 SCT033 26/18 Q1006 NOSIG','TAF UUEE 141100Z 1412/1512 22006MPS 9999 SCT030 | *a:TEMPO *a:1413/1416 24012G20MPS 1500 *b:+TSRA *b:BKN012CB | BECMG 1416/1418 31006MPS NSW SCT020','METAR UWGG 141130Z 21005MPS 9999 SCT040 25/14 Q1008 NOSIG'],
+   o:[{v:'o',n:'Go with extra fuel',s:'Fuel to the alternate plus 60 minutes of holding',r:'You departed with a reserve in case the storm was over the airport.',go:1},
+    {v:'w',n:'Go light',s:'Fuel to the alternate, no holding',r:'When you arrived, a thunderstorm was over Sheremetyevo. You had no fuel to hold and had to divert to Nizhny Novgorod at once. Another 60 minutes of fuel would have solved it.'},
+    {v:'w',n:'Wait until 16:30',s:'Let the front pass',r:'Safe, but the flight left four and a half hours late. The storms were only forecast as temporary, and with extra fuel you could have gone on time.'}],
+   why:'TEMPO means temporary, less than an hour each time. The main forecast is good and the alternate is open, so you can go. But you arrive inside the 13–16 storm window, so you need fuel to wait it out.',
+   tl:{a:12,z:20,rows:[['Main',12,20,0],['TEMPO',13,16,2]],m:[[13.5,'Arrival, 13:30']]}},
+  {t:'a',b:'It is 13:30 and you are near Moscow. A storm cell sits right on final approach and is moving east. The forecaster expects it to clear the approach in 30–40 minutes.',
+   f:[['Fuel','alternate plus 60 min of holding'],['Ahead of you','one aircraft landed, the next went around']],pos:86,
+   r:['METAR UUEE 141330Z *c:25012G19MPS 1500 *a:+TSRA *a:BKN012CB 19/18 Q1005 *b:BECMG *b:AT1410 9999 *b:NSW','METAR UWGG 141330Z 21006MPS 9999 SCT040 26/14 Q1007 NOSIG'],
+   o:[{v:'b',n:'Make the approach',s:'Someone just landed',r:'At 150 m the headwind turned into a tailwind within seconds, the airspeed fell and the aircraft sank. Takeoff thrust barely pulled it up over the runway. This is wind shear under a thunderstorm.'},
+    {v:'o',n:'Hold',s:'Clear of the storm, until 14:15',r:'You waited 40 km away from the storm. At 14:10 the cell moved off to the east, and you landed on a wet runway at 14:20.'},
+    {v:'w',n:'Divert to the alternate',s:'Nizhny Novgorod is clear',r:'A safe decision that nobody would blame. But this is what the holding fuel was for: the storm cleared the approach 40 minutes later.'}],
+   why:'A thunderstorm on final approach means wind shear, microbursts and hail. Visibility of 1500 m is above minimums, but you must not fly an approach under a cell. Someone landing before you proves nothing. You have fuel and the improvement is close: hold, and if it is no better by the expected time, divert.'}]},
+ {n:'Crosswind',from:'ULLI',to:'ULMM',av:['l1:wind'],st:[
+  {t:'a',b:'It is 11:10 and you are approaching Murmansk. The sky is almost clear and the runway is visible from afar. Look at the wind and the runway direction.',
+   f:[['Runway','heading about 150° and 330°'],['Crosswind limit','15 m/s including gusts'],['Alternate','Arkhangelsk'],['Fuel','alternate plus 20 min of holding']],pos:82,rw:[150,240],
+   r:['METAR ULMM 141100Z *a:24016G22MPS 9999 BKN025 04/M02 Q0992 NOSIG','TAF ULMM 140800Z 1409/1509 *a:24015G21MPS 9999 BKN025 | *b:BECMG *b:1416/1418 27007MPS','METAR ULAA 141100Z 26006MPS 9999 SCT030 03/M03 Q0998 NOSIG'],
+   o:[{v:'b',n:'Make the approach',s:'Visibility is excellent',r:'Just above the ground a 22 m/s gust from the side pushed the aircraft off the centreline, and the landing gear hit the concrete under side load. The limit was 15 m/s.'},
+    {v:'w',n:'Hold',s:'20 minutes, it may ease',r:'The wind did not change in 20 minutes, and you still diverted to Arkhangelsk, now with no spare fuel. The forecast had it easing only after 16:00.'},
+    {v:'o',n:'Divert to the alternate',s:'The wind in Arkhangelsk is 6 m/s',r:'A calm landing in Arkhangelsk. In the evening the wind eased and the flight continued to Murmansk.'}],
+   why:'Runway 150°, wind 240°: the difference is 90°, so all of the wind is crosswind. The mean 16 m/s is already over the limit, and the 22 m/s gusts even more so. The forecast improvement starts at 16:00, and you have no fuel to wait that long.',
+   tl:{a:9,z:21,rows:[['Strong wind',9,18,2],['Easing',18,21,0]],m:[[11.33,'Arrival, 11:20']]}}]},
+ {n:'A crust of ice',from:'UNNT',to:'USSS',av:['osadki:fzra'],st:[
+  {t:'g',b:'There is a warm front over Novosibirsk: frost at the ground and rain falling from above. Yekaterinburg is open. The de-icing crew is ready to treat the aircraft.',
+   f:[['Planned departure','03:30'],['Flight time','2 h 10 min'],['Arrival','05:40'],['Alternate','Tyumen'],['Takeoff queue','25 minutes']],
+   r:['METAR UNNT 140300Z 17005MPS 2500 *a:FZRA OVC006 *M01/M02 Q0998 NOSIG','TAF UNNT 140200Z 1403/1503 17005MPS 2500 *a:FZRA OVC006 | *b:BECMG *b:1405/1407 23007MPS 9999 *b:NSW BKN015','METAR USSS 140300Z 27005MPS 9999 BKN020 M06/M10 Q1009 NOSIG'],
+   o:[{v:'b',n:'Go after de-icing',s:'The fluid will protect the wing',r:'While you stood in the queue, the rain washed off the fluid and coated the wing with clear ice. You reached takeoff speed, but there was not enough lift. The takeoff was rejected on the last metres of runway.'},
+    {v:'o',n:'Wait until 07:00',s:'The rain should stop',r:'By 07:00 the rain had stopped. The aircraft was cleared of ice, treated and took off with a clean wing.'},
+    {v:'w',n:'Cancel the flight',s:'Freezing rain, no flying today',r:'Safe but too early: the forecast had the freezing rain ending by 07:00.'}],
+   why:'FZRA without a minus sign is moderate freezing rain. There are no holdover times for moderate or heavy freezing rain: no fluid guarantees a clean wing. Starting a flight with ice on the wing is forbidden. The front is moving through, so wait.',
+   tl:{a:3,z:12,rows:[['Icy rain',3,7,2],['Dry',7,12,0]],m:[[3.5,'Planned departure, 03:30'],[7.25,'Departure after waiting, 07:15']]}}]},
+ {n:'Which alternate?',from:'UUEE',to:'ULLI',av:['tuman:adv'],st:[
+  {t:'g',b:'Saint Petersburg has mist and low clouds but is still above minimums. Pskov is closer and more familiar, Petrozavodsk is farther. Choose an alternate.',
+   f:[['Planned departure','09:00'],['Flight time','1 h 20 min'],['Arrival','10:20'],['Minimums','550 m, 200 feet']],
+   r:['TAF ULLI 140500Z 1406/1506 VRB01MPS 1200 BR BKN003 | *a:PROB30 *a:1409/1412 *a:0400 *a:FG VV001 | BECMG 1414/1416 5000 BR SCT008','TAF ULOO 140500Z 1406/1415 VRB01MPS *b:0300 *b:FG *b:VV001 | BECMG 1412/1414 3000 BR BKN006','TAF ULPB 140500Z 1406/1415 20005MPS *c:9999 *c:SCT020'],
+   o:[{v:'b',n:'Go, alternate Pskov',s:'It is closer and needs less fuel',r:'Saint Petersburg closed in fog, and Pskov had been in fog since morning. With 25 minutes of fuel left you had to look for any open runway at all.'},
+    {v:'o',n:'Go, alternate Petrozavodsk',s:'It is farther and needs more fuel',r:'You departed knowing you had somewhere to go.',go:1},
+    {v:'w',n:'Wait until 16:00',s:'Let the mist clear',r:'Safe, but the main forecast was above minimums, and with a good alternate you could have gone.'}],
+   why:'An alternate must be open from one hour before to one hour after arrival. Pskov has 300 m fog until 12–14, so it is not an alternate. Both cities sit in the same moist Baltic air, which is why they close together. Petrozavodsk is in a different air mass.',
+   tl:{a:6,z:15,rows:[['St Petersburg',6,15,1],['Pskov',6,14,2],['Petrozavodsk',6,15,0]],m:[[10.33,'Arrival, 10:20']]}},
+  {t:'a',b:'It is 10:10, ten minutes to landing. The 30% chance came true: fog has covered Saint Petersburg. The aircraft ahead went around.',
+   f:[['Minimums','550 m, 200 feet'],['Fuel','alternate plus 20 min of holding'],['Alternate','Petrozavodsk']],pos:90,
+   r:['METAR ULLI 141000Z 00000MPS *a:0300 *a:R28L/0300 *a:FG *a:VV001 03/03 Q1030 *b:NOSIG','METAR ULPB 141000Z 20005MPS *c:9999 *c:SCT020 05/00 Q1027 NOSIG'],
+   o:[{v:'b',n:'Make the approach',s:'Try it, we may see the lights',r:'There were no lights at decision height, you pressed on for a few more seconds and touched the ground short of the runway. With 300 m of visibility and a 550 m minimum the approach must not be started.'},
+    {v:'w',n:'Hold',s:'20 minutes, it may clear',r:'The fog did not change, and you reached Petrozavodsk with no spare fuel. NOSIG said it plainly: no change in the next 2 hours.'},
+    {v:'o',n:'Divert to the alternate',s:'Petrozavodsk has 10 km visibility',r:'A straight-in landing in Petrozavodsk with fuel to spare. The right choice had been made back on the ground.'}],
+   why:'Runway visual range is 300 m against a minimum of 550 m, so the approach is not started. NOSIG means no significant change is expected in the next 2 hours, and you have only 20 minutes of holding fuel. Divert at once.'}]},
+ {n:'Black blizzard',from:'UNKL',to:'UOOO',av:['l1:blizzard'],st:[
+  {t:'g',b:'Norilsk is waiting for a flight with mail and shift workers. The duty manager asks: “Could you squeeze through?” Igarka has the same weather.',
+   f:[['Planned departure','03:00'],['Flight time','2 h 10 min'],['Arrival','05:10'],['Alternate','Igarka'],['Minimums','550 m, 200 feet'],['Crew duty ends','at 13:00']],
+   r:['METAR UOOO 140230Z 14017G25MPS *a:0150 *a:SN_BLSN *a:VV001 M24/M26 Q0994 NOSIG','TAF UOOO 140200Z 1403/1503 14017G25MPS *a:0200 *a:SN_BLSN *a:VV001 | *b:BECMG *b:1500/1502 14009MPS 4000 *b:NSW BKN010','TAF UOII 140200Z 1403/1412 15014G21MPS *c:0300 *c:SN_BLSN *c:VV002'],
+   o:[{v:'b',n:'Go as planned',s:'People are waiting',r:'Norilsk was closed and Igarka was closed. You returned to Krasnoyarsk on emergency fuel. Departing without a single open airport ahead is a serious mistake.'},
+    {v:'w',n:'Wait 3 hours',s:'See the next report',r:'Three hours later the report still says 150 m. The crew is tired, the passengers sat in the terminal, and the flight was cancelled anyway.'},
+    {v:'o',n:'Cancel the flight',s:'Move it to tomorrow',r:'The passengers were taken to a hotel. The next morning the blizzard died down and the flight went smoothly.'}],
+   why:'The forecast improves only by 02:00 the next day, but the crew can work until 13:00. There is nothing to wait for: neither the destination nor the alternate will open. Requests and hurry do not change the weather, and cancelling here is the professional decision.',
+   tl:{a:3,z:27,rows:[['Norilsk',3,26,2],['Igarka',3,12,2]],m:[[5.17,'Arrival, 05:10'],[13,'End of crew duty, 13:00']]}}]},
+ {n:'Clear, but no-go',from:'UHHH',to:'UHPP',av:['kont:ash'],st:[
+  {t:'g',b:'There is not a cloud over Kamchatka and the volcanoes are in full view. An hour ago one of them, north-east of the airport, began to erupt. The airport is still open.',
+   f:[['Planned departure','02:00'],['Flight time','2 h 30 min'],['Arrival','04:30'],['Volcano to airport','about 115 km']],
+   r:['METAR UHPP 140130Z 04006MPS CAVOK 02/M06 Q1018 NOSIG','SIGMET UHPP VALID_140100/140700 *a:VA_ERUPTION MT_KARYMSKY *a:VA_CLD OBS_AT_0050Z *b:SFC/FL250 *c:MOV_SW_40KMH | *c:FCST_AT_0650Z *c:VA_CLD_OVER_UHPP'],
+   x:{SIGMET:'A warning of dangerous weather or ash for a flight region.','VALID_140100/140700':'Valid on the 14th from 01:00 to 07:00 UTC.',VA_ERUPTION:'Volcanic eruption (VA means volcanic ash).',MT_KARYMSKY:'Karymsky volcano.',VA_CLD:'Volcanic ash cloud.',OBS_AT_0050Z:'Observed at 00:50 UTC.','SFC/FL250':'Ash from the ground up to flight level 250 (7.6 km).',MOV_SW_40KMH:'Moving south-west at 40 km/h.',FCST_AT_0650Z:'Forecast for 06:50 UTC.',VA_CLD_OVER_UHPP:'The ash cloud is over Petropavlovsk-Kamchatsky airport.'},
+   o:[{v:'b',n:'Go as planned',s:'CAVOK, it does not get better',r:'In the descent the cabin smelled of sulphur, the windshield turned cloudy and the engines began to lose thrust. The ash had reached the airport before you.'},
+    {v:'b',n:'Go at FL350',s:'The ash only reaches FL250',r:'You passed above the ash, but you have to land through it. In the descent ash entered the engines and one of them stopped.'},
+    {v:'o',n:'Wait for new ash reports',s:'The flight is delayed',r:'By 04:00 ash had fallen on the airport and it was closed. Your aircraft is intact, and the flight left a day later, once the runway was cleaned.'}],
+   why:'METAR describes the weather at the airport, while SIGMET tells you about ash on the way. The cloud is moving south-west at 40 km/h: it covers 115 km in about 3 hours and will meet you on landing. Ash melts in the engines, scratches the windshield and does not show on weather radar.',
+   tl:{a:1,z:7,rows:[['Airport',1,3.7,0],['Ash',3.7,7,2]],m:[[4.5,'Arrival, 04:30']]}}]}];
+// ---------- расшифровка групп ----------
+const WXD={FG:'Fog: visibility below 1000 m.',BR:'Mist: visibility from 1 to 5 km.','-SHRA':'Light shower rain.','+TSRA':'Thunderstorm with heavy rain.',FZRA:'Moderate freezing rain: it freezes on contact with a surface.',SN_BLSN:'Snow and blowing snow: the wind lifts snow off the ground.',NSW:'Significant weather will end.',NOSIG:'No significant change expected in the next 2 hours.',CAVOK:'Visibility 10 km or more, no clouds below 1500 m and no significant weather.',
+ METAR:'Actual weather at the airport.',TAF:'Airport weather forecast.',TEMPO:'Temporarily, less than an hour each time.',BECMG:'The weather will change gradually and stay that way.',PROB30:'With a probability of 30%.',PROB40:'With a probability of 40%.'};
+const CLD={FEW:'few (1–2 oktas)',SCT:'scattered (3–4 oktas)',BKN:'broken (5–7 oktas)',OVC:'overcast (8 oktas)'};
+const num=x=>x[0]==='M'?-x.slice(1):+x;
+function dec(t,x){let m;if(x&&x[t])return x[t];if(WXD[t])return WXD[t];if(AP[t])return AP[t]+'.';
+ if(m=t.match(/^(\d\d)(\d\d)(\d\d)Z$/))return `Report time: the 14th, ${m[2]}:${m[3]} UTC.`;
+ if(m=t.match(/^(\d\d)(\d\d)\/(\d\d)(\d\d)$/))return (m[1]==='15'?'Already the next day: ':'Period: ')+`${m[2]}:00–${m[4]}:00 UTC`+(m[1]!==m[3]?' the next day.':'.');
+ if(m=t.match(/^AT(\d\d)(\d\d)$/))return `About ${m[1]}:${m[2]} UTC.`;
+ if(t==='00000MPS')return'Calm.';
+ if(m=t.match(/^VRB(\d\d)MPS$/))return `Wind of variable direction, ${+m[1]} m/s.`;
+ if(m=t.match(/^(\d{3})(\d\d)(?:G(\d\d))?MPS$/))return `Wind from ${+m[1]}°, ${+m[2]} m/s`+(m[3]?`, gusting to ${+m[3]} m/s.`:'.');
+ if(t==='9999')return'Visibility 10 km or more.';
+ if(/^\d{4}$/.test(t))return `Visibility ${+t} m.`;
+ if(m=t.match(/^R(\w+)\/(\d{4})$/))return `Runway visual range on runway ${m[1]}: ${+m[2]} m.`;
+ if(m=t.match(/^VV(\d{3})$/))return `The sky is obscured, vertical visibility ${m[1]*100} ft (about ${Math.round(m[1]*30.48/10)*10} m).`;
+ if(m=t.match(/^(FEW|SCT|BKN|OVC)(\d{3})(CB)?$/))return `Cloud cover ${CLD[m[1]]}, base ${m[2]*100} ft (about ${Math.round(m[2]*30.48/10)*10} m)`+(m[3]?', cumulonimbus clouds (CB).':'.');
+ if(m=t.match(/^(M?\d\d)\/(M?\d\d)$/))return `Temperature ${num(m[1])} °C, dew point ${num(m[2])} °C.`;
+ if(m=t.match(/^Q(\d{4})$/))return `QNH pressure ${+m[1]} hPa.`;
+ return''}
+// Разбор строки сводки: [{t,k}], перенос – null
+const parse=s=>s.split(' ').map(w=>{if(w==='|')return null;const m=w.match(/^\*(?:([a-z]):)?(.+)$/);return m?{t:m[2],k:m[1]||m[2]}:{t:w}});
+const show=t=>t.replaceAll('_',' ');
+// ---------- состояние ----------
+let S={done:{}};try{Object.assign(S,JSON.parse(localStorage.getItem('wf-dec'))||{})}catch(e){}
+const save=()=>{try{localStorage.setItem('wf-dec',JSON.stringify(S))}catch(e){}};
+let fi=Math.min(S.fi||0,F.length-1),f,si,marks,pick,log;
+const PL='<svg viewBox="0 0 24 24" aria-hidden="true" style="left:POS%"><path d="M21 15.5v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0v5l-8 5v2l8-2.5v5.5l-2.5 2V22l4-1 4 1v-1.5l-2.5-2V13z"/></svg>';
+const strip=pos=>`<div class="end">${AP[f.from]}<small>${f.from}</small></div><div class="ln">${PL.replace('POS',pos)}</div><div class="end">${AP[f.to]}<small>${f.to}</small></div>`;
+const starTx=n=>'★'.repeat(n)+'☆'.repeat(3-n);
+function menu(){$('mis').innerHTML=F.map((x,j)=>`<button aria-pressed="${j===fi}"><small>${j in S.done?starTx(S.done[j]):'not flown'}</small>${j+1}. ${x.n}</button>`).join('');
+ [...$('mis').children].forEach((b,j)=>b.onclick=()=>load(j))}
+function load(i){fi=i;S.fi=i;save();f=F[i];log=[];menu();const b=$('mis').children[i];$('mis').scrollLeft=b.offsetLeft-$('mis').offsetLeft-16;$('result').hidden=true;$('play').hidden=false;stage(0)}
+function runway([rw,wd]){const a=wd*Math.PI/180,x=60+48*Math.sin(a),y=60-48*Math.cos(a),x2=60+20*Math.sin(a),y2=60-20*Math.cos(a);
+ return `<svg viewBox="0 0 120 120" role="img" aria-label="Runway and wind direction"><circle cx="60" cy="60" r="56" fill="none" stroke="var(--line)" stroke-width="2"/><path d="M60 2v8M60 110v8M2 60h8M110 60h8" stroke="var(--soft)" stroke-width="2"/><g transform="rotate(${rw} 60 60)"><rect x="52" y="16" width="16" height="88" rx="2" fill="#5a6b7c"/><path d="M60 22v76" stroke="#fff" stroke-width="2" stroke-dasharray="8 6"/></g><path d="M${x} ${y}L${x2} ${y2}" stroke="#ff4d2e" stroke-width="5" stroke-linecap="round"/><g transform="translate(${x2} ${y2}) rotate(${wd+180})"><path d="M0-10L9 6H-9z" fill="#ff4d2e"/></g></svg><p class="muted">The grey strip is the runway, the red arrow is the wind. North is up.</p>`}
+function stage(i){si=i;marks=new Set();pick=-1;const s=f.st[i];
+ $('where').textContent=(s.t==='g'?'On the ground, before departure':'In the air, before landing')+(f.st.length>1?` · decision ${i+1} of ${f.st.length}`:'');
+ $('name').textContent=f.n;$('strip').innerHTML=strip(s.pos||4);$('brief').textContent=s.b;
+ $('facts').innerHTML=s.f.map(([a,b])=>`<span>${a}: <b>${b}</b></span>`).join('');
+ $('rwy').hidden=!s.rw;$('rwy').innerHTML=s.rw?runway(s.rw):'';
+ const box=$('reps');box.innerHTML='';
+ s.r.forEach((r,ri)=>{const g=parse(r),d=document.createElement('div');d.className='rep';
+  d.innerHTML=`<h4>${g[0].t} · ${AP[g[1].t]}</h4><div class="code">${g.map((x,gi)=>x?`<button aria-pressed="false" data-g="${gi}">${show(x.t)}</button>`:'<span class="brk"></span>').join('')}</div><div class="dc" aria-live="polite" hidden></div>`;
+  const dc=d.querySelector('.dc');
+  d.querySelectorAll('button').forEach(b=>b.onclick=()=>{const x=g[b.dataset.g],id=ri+':'+b.dataset.g,on=!marks.has(id);on?marks.add(id):marks.delete(id);b.setAttribute('aria-pressed',on);dc.hidden=false;dc.innerHTML=`<b>${show(x.t)}</b> – ${dec(x.t,s.x)}`;count()});
+  box.append(d)});
+ const o=$('opts');o.innerHTML=s.o.map(x=>`<button class="opt" role="radio" aria-checked="false"><b>${x.n}</b>${x.s}</button>`).join('');
+ [...o.children].forEach((b,j)=>b.onclick=()=>{pick=j;[...o.children].forEach((x,k)=>x.setAttribute('aria-checked',k===j));$('ok').disabled=false});
+ $('ok').disabled=true;count()}
+const count=()=>{$('cnt').textContent=marks.size?`Important groups marked: ${marks.size}`:'No groups are marked yet. Without marks you can earn two stars at most.'};
+const toTop=el=>el.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});
+$('ok').onclick=()=>{const s=f.st[si],o=s.o[pick];log.push({s,o,marks});if(o.go){stage(si+1);toTop($('play'))}else finish()};
+// Главные группы шага: найдена, если отмечена хотя бы одна из одинаковых по смыслу
+function keysOf({s,marks}){const K=new Map();let extra=0;s.r.forEach((r,ri)=>parse(r).forEach((x,gi)=>{if(!x)return;const on=marks.has(ri+':'+gi);if(!x.k){if(on)extra++;return}
+  const k=K.get(x.k)||{t:[],hit:false};if(!k.t.includes(x.t))k.t.push(x.t);k.hit=k.hit||on;K.set(x.k,k)}));return{list:[...K.values()],extra}}
+const hh=h=>String(Math.floor(h)%24).padStart(2,'0')+':00';
+function timeline(t){const p=h=>100*(h-t.a)/(t.z-t.a),mk=t.m.map((m,i)=>`<u class="${i?'alt':''}" style="left:${p(m[0])}%"></u>`).join(''),lv=[...new Set(t.rows.map(r=>r[3]))].sort();
+ return `<h3 style="font-size:17px">Forecast over time (UTC)</h3><div class="tl">${t.rows.map(r=>`<span>${r[0]}</span><div class="bar"><i class="L${r[3]}" style="left:${p(r[1])}%;width:${p(r[2])-p(r[1])}%"></i>${mk}</div>`).join('')}<span></span><div class="ax"><span>${hh(t.a)}</span><span>${hh((t.a+t.z)/2)}</span><span>${hh(t.z)}</span></div></div>
+ <div class="leg">${lv.map(l=>`<span><i class="L${l}"></i>${['good','caution','dangerous'][l]}</span>`).join('')}${t.m.map((m,i)=>`<span><i class="${i?'m2':'m1'}"></i>${m[1]}</span>`).join('')}</div>`}
+function finish(){const ks=log.map(keysOf),bad=log.some(l=>l.o.v==='b'),meh=log.some(l=>l.o.v==='w');
+ const found=ks.every(k=>k.list.every(x=>x.hit)),many=ks.some(k=>k.extra>4);
+ const stars=bad?0:(meh?1:2)+(found&&!many?1:0);
+ const had=S.done[fi];if(had===undefined||stars>had){S.done[fi]=stars;save()}menu();
+ const V={o:'The right decision',w:'Safe, but not the best decision',b:'A dangerous decision'};
+ const r=$('result');
+ const left=log.map((l,i)=>{const best=l.s.o.find(x=>x.v==='o');return `<div class="panel"><h3>${log.length>1?`Decision ${i+1}: `:''}${l.o.n}</h3><div class="ev ${l.o.v}"><b>${V[l.o.v]}</b><span>${l.o.r}</span></div>${l.o===best?'':`<p><b>Better choice:</b> ${best.n}. ${best.s}.</p>`}<p>${l.s.why}</p>${l.s.tl?timeline(l.s.tl):''}</div>`}).join('');
+ const right=log.map((l,i)=>`<div class="panel"><h3>Key points in the reports${log.length>1?` · ${i+1}`:''}</h3><div class="kl">${ks[i].list.map(k=>`<div class="${k.hit?'hit':''}"><b>${k.hit?'Found':'Missed'}:</b> <code>${k.t.map(show).join(' ')}</code><br>${k.t.map(t=>dec(t,l.s.x)).join(' ')}</div>`).join('')}</div>${ks[i].extra>4?`<p class="muted">Extra marks: ${ks[i].extra}. Mark only what the decision depends on.</p>`:''}</div>`).join('');
+ r.innerHTML=`<div class="col"><div class="panel"><span class="where">Flight debrief</span><h3>${f.n}</h3>
+  <div class="stars" aria-label="${stars} of 3 stars">${starTx(stars)}</div>
+  <p>${bad?'The flight ended dangerously. Read the debrief and try again.':stars===3?'Excellent work, captain: the decisions are right and you found everything that matters in the reports.':meh?'Everyone is safe, but there was a better decision.':many?'The decisions are right. The third star is for precise marks: you marked too many extra groups.':'The decisions are right. The third star is for finding the key groups in the reports.'}</p>
+  <div class="row"><button class="btn main" id="again">Try again</button>${fi<F.length-1?'<button class="btn" id="next">Next flight</button>':''}</div></div>${left}</div>
+  <div class="col">${right}<div class="panel"><h3>Pilot’s notes</h3>${f.av.map(k=>`<p style="font-weight:700">${A.BY[k].n}</p>`+A.block(k)).join('')}</div></div>`;
+ $('again').onclick=()=>{load(fi);toTop($('mis'))};if($('next'))$('next').onclick=()=>{load(fi+1);toTop($('mis'))};
+ $('play').hidden=true;r.hidden=false;toTop(r)}
+load(fi);
+try{if('serviceWorker' in navigator&&window.top===window&&location.protocol==='https:')navigator.serviceWorker.register('../sw.js').catch(()=>{})}catch(e){}
+}
+</script>
+</body>
+</html>

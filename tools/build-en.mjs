@@ -8,7 +8,7 @@ import {units,CY} from './units.mjs';
 
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),OUT=path.join(ROOT,'en');
 const SITE='https://k2849594.github.io/fabrika-pogody/';
-const PAGES=['index','local','level2','phenomena','aviation','route','metar','sounding','continents','compare'].map(n=>n+'.html');
+const PAGES=['index','local','level2','phenomena','aviation','route','decision','metar','sounding','continents','compare'].map(n=>n+'.html');
 const CODE=['app.js','fb.js','kont.js'];
 // Словарь: «русский текст» → перевод. Уточнения: «файл|текст» или «файл|текст|номер вхождения».
 const DICT=JSON.parse(fs.readFileSync(path.join(ROOT,'tools/en.json'),'utf8'));

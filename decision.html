@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Решение на вылет</title>
+<meta name="description" content="Прочитай сводки и прогноз и реши: лететь, ждать или уйти на запасной. 8 рейсов с разбором ошибок.">
+<link rel="canonical" href="https://k2849594.github.io/fabrika-pogody/decision.html">
+<link rel="alternate" hreflang="ru" href="https://k2849594.github.io/fabrika-pogody/decision.html">
+<link rel="alternate" hreflang="en" href="https://k2849594.github.io/fabrika-pogody/en/decision.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Фабрика погоды">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:url" content="https://k2849594.github.io/fabrika-pogody/decision.html">
+<meta property="og:title" content="Фабрика погоды — решение на вылет">
+<meta property="og:description" content="Прочитай сводки и прогноз и реши: лететь, ждать или уйти на запасной. 8 рейсов с разбором ошибок.">
+<meta property="og:image" content="https://k2849594.github.io/fabrika-pogody/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Фабрика погоды: облако, солнце, гроза и самолёт">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Фабрика погоды — решение на вылет">
+<meta name="twitter:description" content="Прочитай сводки и прогноз и реши: лететь, ждать или уйти на запасной. 8 рейсов с разбором ошибок.">
+<meta name="twitter:image" content="https://k2849594.github.io/fabrika-pogody/og-image.png">
+<meta name="claude:search" content="Игра «Решение на вылет»: восемь рейсов со сводками METAR, прогнозами TAF и SIGMET. Решите, лететь, ждать, отменить рейс или уйти на запасной аэродром, и получите разбор ошибок: туман, грозы, переохлаждённый дождь, боковой ветер, метель и вулканический пепел.">
+<meta name="theme-color" content="#2f7fd0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Погода">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="pilot.css">
+<link rel="stylesheet" href="app.css">
+<script src="app.js"></script>
+<style>
+.mis{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-top:12px;padding-bottom:2px}
+.mis::-webkit-scrollbar{display:none}
+.mis button{flex:none;border:2px solid rgba(255,255,255,.5);background:transparent;color:#fff;border-radius:14px;min-height:52px;padding:4px 14px;font:600 14px/1.2 "Golos Text",sans-serif;cursor:pointer;text-align:left}
+.mis button small{display:block;font-size:12px;opacity:.85;letter-spacing:1px}
+.mis button[aria-pressed=true]{background:#fff;color:#0e1c2b;border-color:#fff}
+.mis button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.panel p{margin:0}
+.mis,.main{scroll-margin-top:12px}
+@media(min-width:901px){.mis,.main{scroll-margin-top:72px}}
+.where{align-self:flex-start;border-radius:999px;padding:4px 12px;font-weight:700;font-size:13px;background:light-dark(#e3effb,#1b3550);color:light-dark(#174f8c,#a9d2ff)}
+.strip{display:grid;grid-template-columns:auto minmax(36px,1fr) auto;gap:4px 10px;align-items:center}
+.strip .end{display:flex;flex-direction:column;font-weight:700;line-height:1.25}
+.strip .end small{font:600 13px ui-monospace,Menlo,monospace;color:var(--soft)}
+.strip .end:last-of-type{text-align:right}
+.strip .ln{position:relative;height:34px}
+.strip .ln:before{content:"";position:absolute;left:0;right:0;top:16px;border-top:2px dashed var(--soft)}
+.strip svg{position:absolute;top:2px;width:30px;height:30px;transform:translateX(-50%) rotate(90deg);fill:var(--acc)}
+.rep{display:flex;flex-direction:column;gap:6px}
+.rep h4{margin:0;font-size:14px;font-weight:700}
+.code{background:#0d1a29;color:#e8eef4;border-radius:14px;padding:10px;display:flex;flex-wrap:wrap;gap:6px;font:600 15px/1.3 ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+.code button,.code span{font:inherit;color:inherit;background:rgba(255,255,255,.08);border:2px solid transparent;border-radius:8px;padding:5px 7px;min-height:36px}
+.code button{cursor:pointer}
+.code button[aria-pressed=true]{border-color:#ffb020;background:rgba(255,176,32,.18)}
+.code button:focus-visible{outline:3px solid var(--acc)}
+.code .brk{flex-basis:100%;height:0;min-height:0;padding:0;border:0;background:none}
+.code .hit{border-color:#3ddc84}.code .miss{border-color:#ff6b7d}
+.dc{font-size:14px;background:light-dark(#fff7e0,#3a2f12);border-radius:10px;padding:8px 12px}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{border:2px solid var(--line);background:var(--chip);color:var(--ink);border-radius:14px;padding:10px 14px;min-height:60px;text-align:left;cursor:pointer;font:15px/1.35 "Golos Text",sans-serif}
+.opt b{display:block;font:400 18px/1.25 "Russo One",sans-serif}
+.opt[aria-checked=true]{border-color:var(--acc);background:light-dark(#fff0ed,#2a1a18)}
+.opt:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.rul{margin:0;padding-left:20px;font-size:14px;display:flex;flex-direction:column;gap:6px}
+.rwy{display:flex;gap:14px;align-items:center}
+.rwy svg{flex:none;width:112px;height:112px}
+.stars{font:400 28px "Russo One",sans-serif;color:#ffb020;letter-spacing:4px}
+.ev{border-radius:12px;padding:10px 12px;font-size:15px;display:flex;flex-direction:column;gap:6px}
+.ev.b{background:light-dark(#ffe3e6,#3a1219)}.ev.w{background:light-dark(#fff3e0,#3a2a12)}.ev.o{background:light-dark(#e3f7ea,#12301e)}
+.kl{display:flex;flex-direction:column;gap:6px;font-size:14px}
+.kl div{background:var(--chip);border-radius:10px;padding:8px 10px;border-left:5px solid #d11f3a}
+.kl div.hit{border-left-color:var(--ok)}
+.kl code{font:700 14px ui-monospace,Menlo,monospace}
+.tl{display:grid;grid-template-columns:minmax(76px,auto) 1fr;gap:6px 10px;align-items:center;font-size:13px;font-weight:600}
+.tl .bar{position:relative;height:24px;background:var(--chip);border-radius:6px;overflow:hidden}
+.tl .bar i{position:absolute;top:0;bottom:0;border-radius:4px}
+.tl .bar u{position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:var(--ink)}
+.tl .bar u.alt{background:repeating-linear-gradient(var(--ink) 0 4px,transparent 4px 7px)}
+.tl .ax{display:flex;justify-content:space-between;color:var(--soft);font-weight:500}
+.L0{background:#1f9d55}.L1{background:#f0a020}.L2{background:#d11f3a}
+.leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--soft)}
+.leg span{display:flex;align-items:center;gap:6px}
+.leg i{width:14px;height:14px;border-radius:4px;flex:none}
+.leg i.m1,.leg i.m2{width:3px;border-radius:0;background:var(--ink)}
+.leg i.m2{background:repeating-linear-gradient(var(--ink) 0 4px,transparent 4px 7px)}
+</style>
+</head>
+<body>
+<div data-tabbar></div>
+<div class="wrap">
+  <header>
+    <a class="brand" href="index.html">Фабрика погоды · Пилоту</a>
+    <h1>Решение на вылет</h1>
+    <p>Вы командир. Прочитайте сводки и прогноз, отметьте в них главное и решите: лететь, ждать или уйти на запасной. В конце каждого рейса разбор ошибок.</p>
+  </header>
+  <div data-subnav></div>
+  <div class="mis" id="mis"></div>
+  <div class="main" id="play">
+    <div class="col">
+      <div class="panel">
+        <span class="where" id="where"></span>
+        <h3 id="name"></h3>
+        <div class="strip" id="strip"></div>
+        <p id="brief"></p>
+        <div class="facts" id="facts"></div>
+        <div class="rwy" id="rwy"></div>
+      </div>
+      <div class="panel">
+        <h3>Сводки и прогнозы</h3>
+        <p class="muted">Нажмите на группу кода: появится расшифровка, а группа будет отмечена как важная. Повторное нажатие снимает отметку. Отмечайте только то, от чего зависит решение.</p>
+        <div id="reps" class="col"></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="panel">
+        <h3>Ваше решение</h3>
+        <div class="opts" id="opts" role="radiogroup" aria-label="Ваше решение"></div>
+        <p class="muted" id="cnt"></p>
+        <button class="btn main" id="ok" disabled>Принять решение</button>
+      </div>
+      <div class="panel">
+        <h3>Правила игры</h3>
+        <ul class="rul">
+          <li>Время везде всемирное (UTC). Москва на 3 часа впереди.</li>
+          <li>Ко времени прилёта прогноз на аэродроме назначения должен быть не ниже минимума.</li>
+          <li>Нужен хотя бы один запасной, где погода не ниже минимума за час до прилёта и час после.</li>
+          <li>TEMPO и PROB говорят о временном или возможном ухудшении. Они не запрещают вылет, но нужны запас топлива и надёжный запасной.</li>
+          <li>Две звезды за верные решения и одна за найденные в сводках главные группы.</li>
+        </ul>
+        <p class="muted">Минимумы и правила упрощены, сводки придуманы для обучения.</p>
+      </div>
+    </div>
+  </div>
+  <div class="main" id="result" hidden></div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+{
+const $=id=>document.getElementById(id),A=window.AVIA;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const AP={UUEE:'Москва',UWKD:'Казань',UWGG:'Нижний Новгород',UWKE:'Нижнекамск',UWUU:'Уфа',USTR:'Тюмень',USSS:'Екатеринбург',ULLI:'Санкт-Петербург',ULMM:'Мурманск',ULAA:'Архангельск',UNNT:'Новосибирск',ULOO:'Псков',ULPB:'Петрозаводск',UNKL:'Красноярск',UOOO:'Норильск',UOII:'Игарка',UHHH:'Хабаровск',UHPP:'Петропавловск-Камчатский'};
+// Сводка: группы через пробел, «|» — новая строка, «_» — пробел внутри группы.
+// «*» — главная группа, «*a:» — несколько групп об одном и том же, достаточно найти одну.
+// Решение: v — o верно, w безопасно, но не лучшее, b ошибка; go — перейти к следующему шагу.
+const F=[
+ {n:'Утренний туман',from:'UUEE',to:'UWKD',av:['tuman:rad'],st:[
+  {t:'g',b:'Рейс готов, пассажиры в зале. В Казани тихая ясная ночь закончилась туманом. Топлива хватает до Казани, до запасного и ещё на 30 минут.',
+   f:[['Вылет по плану','04:00'],['В пути','1 ч 20 мин'],['Прилёт','05:20'],['Запасной','Нижний Новгород'],['Минимум','550 м, 200 футов']],
+   r:['METAR UWKD 140330Z 00000MPS *a:0200 *a:FG *a:VV001 04/04 Q1027 NOSIG','TAF UWKD 140200Z 1403/1503 VRB01MPS *a:0200 *a:FG *a:VV001 | *b:BECMG *b:1406/1408 20003MPS 9999 *b:NSW SCT020','METAR UWGG 140330Z 20003MPS 9999 SCT030 07/03 Q1026 NOSIG'],
+   o:[{v:'w',n:'Лететь по плану',s:'Вдруг туман рассеется раньше',r:'К 05:20 туман стоял как по прогнозу. Вы покружили 30 минут, ушли в Нижний Новгород и везли пассажиров в Казань второй раз. Безопасно, потому что запасной был хороший, но прогноз ко времени прилёта был ниже минимума, и вылетать по нему нельзя.'},
+    {v:'o',n:'Ждать до 07:00',s:'Прилёт сдвинется на 08:20',r:'Вы дождались, пока прогноз ко времени прилёта станет хорошим.',go:1},
+    {v:'w',n:'Отменить рейс',s:'Туман, ничего не поделать',r:'Безопасно, но поспешно: по прогнозу туман уходил уже к 08:00. Хватило бы трёх часов ожидания.'}],
+   why:'Туман ночной, радиационный: солнце прогреет землю, и он рассеется. BECMG 1406/1408 обещает хорошую погоду к 08:00. Улучшение считают с конца периода, поэтому прилетать надо после 08:00.',
+   tl:{a:3,z:12,rows:[['Туман',3,8,2],['Ясно',8,12,0]],m:[[5.33,'Прилёт по плану, 05:20'],[8.33,'Прилёт после ожидания, 08:20']]}},
+  {t:'a',b:'08:00, вы подходите к Казани. Диспетчер передаёт свежую сводку. Дымка ещё держится, пассажиры волнуются, не повернём ли мы обратно.',
+   f:[['Минимум','550 м, 200 футов'],['Топливо','запасной и 30 минут ожидания']],pos:80,
+   r:['METAR UWKD 140800Z 20003MPS *3000 *a:BR *SCT008 08/07 Q1027 NOSIG','METAR UWGG 140800Z 20004MPS 9999 SCT030 11/05 Q1026 NOSIG'],
+   o:[{v:'o',n:'Заходить на посадку',s:'Погода выше минимума',r:'Полоса показалась задолго до высоты решения. Мягкая посадка в 08:20.'},
+    {v:'w',n:'Ждать в зоне',s:'Пусть дымка совсем уйдёт',r:'Сели через 30 минут, но сожгли запас топлива без причины: погода была выше минимума с самого начала.'},
+    {v:'w',n:'Уйти на запасной',s:'Дымка — это почти туман',r:'Вы сели в Нижнем Новгороде, хотя Казань была открыта. Безопасно, но зря.'}],
+   why:'Видимость 3000 м при минимуме 550 м, а облака SCT не образуют сплошной границы. Дымка BR — это видимость от 1 до 5 км, а не туман. Осторожность нужна, но решает сравнение с минимумом.'}]},
+ {n:'Страшный прогноз',from:'UWUU',to:'USTR',av:['tuman:mist','osadki:rain'],st:[
+  {t:'g',b:'Второй пилот читает прогноз Тюмени, видит туман и предлагает остаться дома. Проверьте, на какое время этот туман обещают.',
+   f:[['Вылет по плану','05:00'],['В пути','1 ч 10 мин'],['Прилёт','06:10'],['Запасной','Екатеринбург'],['Минимум','550 м, 200 футов']],
+   r:['METAR USTR 140430Z 24005MPS 9999 -SHRA SCT030 14/09 Q1012 NOSIG','TAF USTR 140200Z 1403/1503 24005MPS 9999 SCT030 | TEMPO 1403/1409 -SHRA BKN020 | *a:PROB40 *a:1501/1503 0400 FG','METAR USSS 140430Z 25005MPS 9999 SCT033 13/07 Q1013 NOSIG'],
+   o:[{v:'o',n:'Лететь по плану',s:'К прилёту погода хорошая',r:'Небольшой дождь на подходе, видимость больше 10 км. Посадка в 06:10, а туман пришёл только ночью.'},
+    {v:'w',n:'Ждать 3 часа',s:'Посмотрим, что с туманом',r:'Ничего не изменилось: туман обещали только на следующую ночь. Рейс опоздал без причины.'},
+    {v:'w',n:'Отменить рейс',s:'В прогнозе туман',r:'Туман обещали с 01 до 03 часов следующих суток, через 19 часов после прилёта. Рейс можно было спокойно выполнить.'}],
+   why:'В прогнозе важно не только явление, но и его время. PROB40 1501/1503 — это уже 15-е число, ночь. На 06:10 приходится только слабый ливневый дождь из группы TEMPO: видимость при нём хорошая.',
+   tl:{a:3,z:27,rows:[['Основной',3,27,0],['TEMPO',3,9,1],['PROB40',25,27,2]],m:[[6.17,'Прилёт, 06:10']]}}]},
+ {n:'Гроза в Москве',from:'UWKD',to:'UUEE',av:['groza:multi','groza:downburst'],st:[
+  {t:'g',b:'Лето, к Москве подходит холодный фронт. В Казани солнце. Решите, что делать с рейсом и сколько брать топлива.',
+   f:[['Вылет по плану','12:00'],['В пути','1 ч 30 мин'],['Прилёт','13:30'],['Запасной','Нижний Новгород'],['Минимум','550 м, 200 футов']],
+   r:['METAR UUEE 141130Z 22006MPS 9999 SCT033 26/18 Q1006 NOSIG','TAF UUEE 141100Z 1412/1512 22006MPS 9999 SCT030 | *a:TEMPO *a:1413/1416 24012G20MPS 1500 *b:+TSRA *b:BKN012CB | BECMG 1416/1418 31006MPS NSW SCT020','METAR UWGG 141130Z 21005MPS 9999 SCT040 25/14 Q1008 NOSIG'],
+   o:[{v:'o',n:'Лететь с запасом',s:'Топливо до запасного и на 60 минут ожидания',r:'Вы вылетели с запасом на случай, если гроза окажется над аэродромом.',go:1},
+    {v:'w',n:'Лететь налегке',s:'Топливо до запасного, без ожидания',r:'К прилёту над Шереметьево стояла гроза. Ждать было не на чем, пришлось сразу уйти в Нижний Новгород. Лишние 60 минут топлива решили бы дело.'},
+    {v:'w',n:'Ждать до 16:30',s:'Пусть фронт пройдёт',r:'Безопасно, но рейс опоздал на 4 с половиной часа. Грозы обещали только временами, и с запасом топлива можно было лететь по плану.'}],
+   why:'TEMPO — это временами, каждый раз меньше часа. Основной прогноз хороший, запасной открыт, поэтому лететь можно. Но прилёт попадает в окно гроз 13–16 часов: нужно топливо, чтобы переждать.',
+   tl:{a:12,z:20,rows:[['Основной',12,20,0],['TEMPO',13,16,2]],m:[[13.5,'Прилёт, 13:30']]}},
+  {t:'a',b:'13:30, вы у Москвы. Ячейка стоит прямо на посадочной прямой и уходит на восток. Метеоролог считает, что через 30–40 минут она освободит заход.',
+   f:[['Топливо','запасной и 60 минут ожидания'],['Впереди вас','один борт сел, второй ушёл на второй круг']],pos:86,
+   r:['METAR UUEE 141330Z *c:25012G19MPS 1500 *a:+TSRA *a:BKN012CB 19/18 Q1005 *b:BECMG *b:AT1410 9999 *b:NSW','METAR UWGG 141330Z 21006MPS 9999 SCT040 26/14 Q1007 NOSIG'],
+   o:[{v:'b',n:'Заходить на посадку',s:'Один же сел',r:'На высоте 150 м встречный ветер за секунды сменился попутным, скорость упала, самолёт провалился. Двигатели на взлётном режиме едва вытянули его над полосой. Это сдвиг ветра под грозой.'},
+    {v:'o',n:'Ждать в зоне',s:'В стороне от грозы, до 14:15',r:'Вы переждали в 40 км от грозы. В 14:10 ячейка ушла на восток, посадка на мокрую полосу в 14:20.'},
+    {v:'w',n:'Уйти на запасной',s:'В Нижнем Новгороде ясно',r:'Безопасное решение, и его никто не осудит. Но топливо на ожидание для этого и брали: гроза освободила заход через 40 минут.'}],
+   why:'Гроза на посадочной прямой — это сдвиг ветра, микропорывы и град. Видимость 1500 м выше минимума, но заходить под ячейку нельзя. То, что кто-то сел до вас, ничего не доказывает. Топливо есть, улучшение близко: ждите, а если к расчётному времени не станет лучше, уходите на запасной.'}]},
+ {n:'Боковой ветер',from:'ULLI',to:'ULMM',av:['l1:wind'],st:[
+  {t:'a',b:'11:10, вы подходите к Мурманску. Небо почти чистое, полосу видно издалека. Смотрите на ветер и на направление полосы.',
+   f:[['Полоса','курс около 150° и 330°'],['Предел бокового ветра','15 м/с с порывами'],['Запасной','Архангельск'],['Топливо','запасной и 20 минут ожидания']],pos:82,rw:[150,240],
+   r:['METAR ULMM 141100Z *a:24016G22MPS 9999 BKN025 04/M02 Q0992 NOSIG','TAF ULMM 140800Z 1409/1509 *a:24015G21MPS 9999 BKN025 | *b:BECMG *b:1416/1418 27007MPS','METAR ULAA 141100Z 26006MPS 9999 SCT030 03/M03 Q0998 NOSIG'],
+   o:[{v:'b',n:'Заходить на посадку',s:'Видимость отличная',r:'У самой земли порыв 22 м/с сбоку сорвал самолёт с оси полосы, стойка ударилась о бетон с боковой нагрузкой. Предел был 15 м/с.'},
+    {v:'w',n:'Ждать в зоне',s:'20 минут, вдруг стихнет',r:'За 20 минут ветер не изменился, и вы всё равно ушли в Архангельск, но уже без запаса топлива. Прогноз обещал ослабление только после 16:00.'},
+    {v:'o',n:'Уйти на запасной',s:'В Архангельске ветер 6 м/с',r:'Спокойная посадка в Архангельске. Вечером ветер стих, и рейс продолжился в Мурманск.'}],
+   why:'Полоса 150°, ветер 240°: разница 90°, весь ветер боковой. Средний 16 м/с уже больше предела, порывы 22 м/с тем более. Прогноз ослабления начинается с 16:00, столько ждать не на чем.',
+   tl:{a:9,z:21,rows:[['Сильный ветер',9,18,2],['Слабее',18,21,0]],m:[[11.33,'Прилёт, 11:20']]}}]},
+ {n:'Ледяная корка',from:'UNNT',to:'USSS',av:['osadki:fzra'],st:[
+  {t:'g',b:'В Новосибирске тёплый фронт: у земли мороз, а сверху идёт дождь. Екатеринбург открыт. Служба противообледенительной обработки готова облить самолёт.',
+   f:[['Вылет по плану','03:30'],['В пути','2 ч 10 мин'],['Прилёт','05:40'],['Запасной','Тюмень'],['Очередь на взлёт','25 минут']],
+   r:['METAR UNNT 140300Z 17005MPS 2500 *a:FZRA OVC006 *M01/M02 Q0998 NOSIG','TAF UNNT 140200Z 1403/1503 17005MPS 2500 *a:FZRA OVC006 | *b:BECMG *b:1405/1407 23007MPS 9999 *b:NSW BKN015','METAR USSS 140300Z 27005MPS 9999 BKN020 M06/M10 Q1009 NOSIG'],
+   o:[{v:'b',n:'Лететь после обработки',s:'Жидкость защитит крыло',r:'Пока вы стояли в очереди, дождь смыл жидкость и покрыл крыло прозрачным льдом. Скорость на разбеге набрали, а подъёмной силы не хватило. Взлёт прервали на последних метрах полосы.'},
+    {v:'o',n:'Ждать до 07:00',s:'Дождь должен закончиться',r:'К 07:00 дождь прекратился. Самолёт очистили ото льда, обработали и взлетели с чистым крылом.'},
+    {v:'w',n:'Отменить рейс',s:'Гололёд, лететь нельзя',r:'Безопасно, но рано: по прогнозу переохлаждённый дождь заканчивался к 07:00.'}],
+   why:'FZRA без минуса — умеренный переохлаждённый дождь. Для умеренного и сильного такого дождя таблиц времени защиты нет: никакая жидкость не гарантирует чистое крыло. Начинать полёт со льдом на крыле запрещено. Фронт проходит, значит, надо ждать.',
+   tl:{a:3,z:12,rows:[['Лёд с неба',3,7,2],['Без осадков',7,12,0]],m:[[3.5,'Вылет по плану, 03:30'],[7.25,'Вылет после ожидания, 07:15']]}}]},
+ {n:'Какой запасной?',from:'UUEE',to:'ULLI',av:['tuman:adv'],st:[
+  {t:'g',b:'В Петербурге дымка и низкие облака, но пока выше минимума. Псков ближе и привычнее, Петрозаводск дальше. Выберите запасной.',
+   f:[['Вылет по плану','09:00'],['В пути','1 ч 20 мин'],['Прилёт','10:20'],['Минимум','550 м, 200 футов']],
+   r:['TAF ULLI 140500Z 1406/1506 VRB01MPS 1200 BR BKN003 | *a:PROB30 *a:1409/1412 *a:0400 *a:FG VV001 | BECMG 1414/1416 5000 BR SCT008','TAF ULOO 140500Z 1406/1415 VRB01MPS *b:0300 *b:FG *b:VV001 | BECMG 1412/1414 3000 BR BKN006','TAF ULPB 140500Z 1406/1415 20005MPS *c:9999 *c:SCT020'],
+   o:[{v:'b',n:'Лететь, запасной Псков',s:'Он ближе, топлива нужно меньше',r:'Петербург закрылся туманом, а Псков был в тумане с самого утра. С остатком топлива на 25 минут пришлось искать хоть какую-то открытую полосу.'},
+    {v:'o',n:'Лететь, запасной Петрозаводск',s:'Он дальше, топлива нужно больше',r:'Вы вылетели, зная, что есть куда уйти.',go:1},
+    {v:'w',n:'Ждать до 16:00',s:'Пусть дымка уйдёт',r:'Безопасно, но основной прогноз был выше минимума, и с хорошим запасным лететь было можно.'}],
+   why:'Запасной должен быть открыт за час до прилёта и час после. В Пскове до 12–14 часов туман 300 м: это не запасной. Оба города в одном влажном воздухе с Балтики, поэтому и закрываются вместе. Петрозаводск в другой воздушной массе.',
+   tl:{a:6,z:15,rows:[['Петербург',6,15,1],['Псков',6,14,2],['Петрозаводск',6,15,0]],m:[[10.33,'Прилёт, 10:20']]}},
+  {t:'a',b:'10:10, до посадки 10 минут. Вероятность 30% сработала: Петербург накрыло туманом. Предыдущий борт ушёл на второй круг.',
+   f:[['Минимум','550 м, 200 футов'],['Топливо','запасной и 20 минут ожидания'],['Запасной','Петрозаводск']],pos:90,
+   r:['METAR ULLI 141000Z 00000MPS *a:0300 *a:R28L/0300 *a:FG *a:VV001 03/03 Q1030 *b:NOSIG','METAR ULPB 141000Z 20005MPS *c:9999 *c:SCT020 05/00 Q1027 NOSIG'],
+   o:[{v:'b',n:'Заходить на посадку',s:'Попробуем, вдруг увидим огни',r:'На высоте решения огней не было, вы потянули ещё несколько секунд и коснулись земли до полосы. Заход при видимости 300 м и минимуме 550 м начинать нельзя.'},
+    {v:'w',n:'Ждать в зоне',s:'20 минут, вдруг рассеется',r:'Туман не изменился, и в Петрозаводск вы пришли без лишнего топлива. NOSIG прямо говорил: в ближайшие 2 часа изменений не будет.'},
+    {v:'o',n:'Уйти на запасной',s:'В Петрозаводске видимость 10 км',r:'Посадка в Петрозаводске по прямой, с запасом топлива. Правильный выбор был сделан ещё на земле.'}],
+   why:'Дальность видимости на полосе 300 м при минимуме 550 м: заход не начинают. NOSIG означает, что в ближайшие 2 часа существенных изменений не ждут, а топлива на ожидание только 20 минут. Уходить надо сразу.'}]},
+ {n:'Чёрная пурга',from:'UNKL',to:'UOOO',av:['l1:blizzard'],st:[
+  {t:'g',b:'Норильск ждёт рейс с почтой и вахтовиками. Начальник смены просит: «Может, проскочите?» В Игарке та же погода.',
+   f:[['Вылет по плану','03:00'],['В пути','2 ч 10 мин'],['Прилёт','05:10'],['Запасной','Игарка'],['Минимум','550 м, 200 футов'],['Рабочее время экипажа','до 13:00']],
+   r:['METAR UOOO 140230Z 14017G25MPS *a:0150 *a:SN_BLSN *a:VV001 M24/M26 Q0994 NOSIG','TAF UOOO 140200Z 1403/1503 14017G25MPS *a:0200 *a:SN_BLSN *a:VV001 | *b:BECMG *b:1500/1502 14009MPS 4000 *b:NSW BKN010','TAF UOII 140200Z 1403/1412 15014G21MPS *c:0300 *c:SN_BLSN *c:VV002'],
+   o:[{v:'b',n:'Лететь по плану',s:'Люди ждут',r:'Норильск закрыт, Игарка закрыта. Возвращались в Красноярск с аварийным остатком топлива. Вылет без единого открытого аэродрома впереди — грубая ошибка.'},
+    {v:'w',n:'Ждать 3 часа',s:'Посмотрим новую сводку',r:'Через 3 часа в сводке те же 150 м. Экипаж устал, пассажиры просидели в зале, а рейс всё равно отменили.'},
+    {v:'o',n:'Отменить рейс',s:'Перенести на завтра',r:'Пассажиров отправили в гостиницу. Утром следующего дня пурга стихла, и рейс прошёл спокойно.'}],
+   why:'Улучшение в прогнозе только к 02:00 следующих суток, а экипаж может работать до 13:00. Ждать нечего: ни назначение, ни запасной не откроются. Просьбы и спешка погоду не меняют, отмена здесь и есть профессиональное решение.',
+   tl:{a:3,z:27,rows:[['Норильск',3,26,2],['Игарка',3,12,2]],m:[[5.17,'Прилёт, 05:10'],[13,'Конец рабочего времени, 13:00']]}}]},
+ {n:'Ясно, но нельзя',from:'UHHH',to:'UHPP',av:['kont:ash'],st:[
+  {t:'g',b:'Над Камчаткой ни облачка, видны вулканы. Час назад к северо-востоку от аэродрома начал извергаться один из них. Аэродром пока работает.',
+   f:[['Вылет по плану','02:00'],['В пути','2 ч 30 мин'],['Прилёт','04:30'],['До вулкана от аэродрома','около 115 км']],
+   r:['METAR UHPP 140130Z 04006MPS CAVOK 02/M06 Q1018 NOSIG','SIGMET UHPP VALID_140100/140700 *a:VA_ERUPTION MT_KARYMSKY *a:VA_CLD OBS_AT_0050Z *b:SFC/FL250 *c:MOV_SW_40KMH | *c:FCST_AT_0650Z *c:VA_CLD_OVER_UHPP'],
+   x:{SIGMET:'Предупреждение об опасном явлении для района полётов.','VALID_140100/140700':'Действует 14-го числа с 01:00 до 07:00 UTC.',VA_ERUPTION:'Извержение вулкана (VA — вулканический пепел).',MT_KARYMSKY:'Вулкан Карымский.',VA_CLD:'Облако вулканического пепла.',OBS_AT_0050Z:'Наблюдалось в 00:50 UTC.','SFC/FL250':'Пепел от земли до эшелона 250 (7,6 км).',MOV_SW_40KMH:'Смещается на юго-запад со скоростью 40 км/ч.',FCST_AT_0650Z:'Прогноз на 06:50 UTC.',VA_CLD_OVER_UHPP:'Облако пепла над аэродромом Петропавловска-Камчатского.'},
+   o:[{v:'b',n:'Лететь по плану',s:'CAVOK, лучше не бывает',r:'На снижении в кабине запахло серой, стёкла помутнели, двигатели начали терять тягу. Пепел дошёл до аэродрома раньше вас.'},
+    {v:'b',n:'Лететь на FL350',s:'Пепел только до FL250',r:'Над пеплом вы прошли, но садиться нужно сквозь него. На снижении пепел попал в двигатели, один остановился.'},
+    {v:'o',n:'Ждать новых сводок о пепле',s:'Рейс задерживается',r:'К 04:00 пепел выпал на аэродром, и его закрыли. Ваш самолёт цел, а рейс ушёл через сутки, когда полосу очистили.'}],
+   why:'METAR описывает погоду у аэродрома, а о пепле на пути говорит SIGMET. Облако идёт на юго-запад, 40 км/ч: 115 км оно пройдёт примерно за 3 часа и встретит вас на посадке. Пепел плавится в двигателях, царапает стёкла и не виден на метеорадаре.',
+   tl:{a:1,z:7,rows:[['Аэродром',1,3.7,0],['Пепел',3.7,7,2]],m:[[4.5,'Прилёт, 04:30']]}}]}];
+// ---------- расшифровка групп ----------
+const WXD={FG:'Туман: видимость меньше 1000 м.',BR:'Дымка: видимость от 1 до 5 км.','-SHRA':'Слабый ливневый дождь.','+TSRA':'Гроза с сильным дождём.',FZRA:'Умеренный переохлаждённый дождь: замерзает при ударе о поверхность.',SN_BLSN:'Снег и метель: ветер поднимает снег с земли.',NSW:'Опасные явления прекратятся.',NOSIG:'В ближайшие 2 часа существенных изменений не ожидается.',CAVOK:'Видимость 10 км и больше, нет облаков ниже 1500 м и опасных явлений.',
+ METAR:'Фактическая погода на аэродроме.',TAF:'Прогноз погоды по аэродрому.',TEMPO:'Временами, каждый раз меньше часа.',BECMG:'Погода постепенно изменится и такой останется.',PROB30:'С вероятностью 30%.',PROB40:'С вероятностью 40%.'};
+const CLD={FEW:'незначительная (1–2 октанта)',SCT:'рассеянная (3–4 октанта)',BKN:'значительная (5–7 октантов)',OVC:'сплошная (8 октантов)'};
+const num=x=>x[0]==='M'?-x.slice(1):+x;
+function dec(t,x){let m;if(x&&x[t])return x[t];if(WXD[t])return WXD[t];if(AP[t])return AP[t]+'.';
+ if(m=t.match(/^(\d\d)(\d\d)(\d\d)Z$/))return `Время сводки: 14-е число, ${m[2]}:${m[3]} UTC.`;
+ if(m=t.match(/^(\d\d)(\d\d)\/(\d\d)(\d\d)$/))return (m[1]==='15'?'Уже следующие сутки: ':'Период: ')+`${m[2]}:00–${m[4]}:00 UTC`+(m[1]!==m[3]?' следующего дня.':'.');
+ if(m=t.match(/^AT(\d\d)(\d\d)$/))return `Около ${m[1]}:${m[2]} UTC.`;
+ if(t==='00000MPS')return'Штиль.';
+ if(m=t.match(/^VRB(\d\d)MPS$/))return `Ветер переменного направления, ${+m[1]} м/с.`;
+ if(m=t.match(/^(\d{3})(\d\d)(?:G(\d\d))?MPS$/))return `Ветер дует с ${+m[1]}°, ${+m[2]} м/с`+(m[3]?`, порывы до ${+m[3]} м/с.`:'.');
+ if(t==='9999')return'Видимость 10 км и больше.';
+ if(/^\d{4}$/.test(t))return `Видимость ${+t} м.`;
+ if(m=t.match(/^R(\w+)\/(\d{4})$/))return `Дальность видимости на полосе ${m[1]}: ${+m[2]} м.`;
+ if(m=t.match(/^VV(\d{3})$/))return `Неба не видно, вертикальная видимость ${m[1]*100} футов (около ${Math.round(m[1]*30.48/10)*10} м).`;
+ if(m=t.match(/^(FEW|SCT|BKN|OVC)(\d{3})(CB)?$/))return `Облачность ${CLD[m[1]]}, нижняя граница ${m[2]*100} футов (около ${Math.round(m[2]*30.48/10)*10} м)`+(m[3]?', кучево-дождевые облака (CB).':'.');
+ if(m=t.match(/^(M?\d\d)\/(M?\d\d)$/))return `Температура ${num(m[1])} °C, точка росы ${num(m[2])} °C.`;
+ if(m=t.match(/^Q(\d{4})$/))return `Давление QNH ${+m[1]} гПа.`;
+ return''}
+// Разбор строки сводки: [{t,k}], перенос — null
+const parse=s=>s.split(' ').map(w=>{if(w==='|')return null;const m=w.match(/^\*(?:([a-z]):)?(.+)$/);return m?{t:m[2],k:m[1]||m[2]}:{t:w}});
+const show=t=>t.replaceAll('_',' ');
+// ---------- состояние ----------
+let S={done:{}};try{Object.assign(S,JSON.parse(localStorage.getItem('wf-dec'))||{})}catch(e){}
+const save=()=>{try{localStorage.setItem('wf-dec',JSON.stringify(S))}catch(e){}};
+let fi=Math.min(S.fi||0,F.length-1),f,si,marks,pick,log;
+const PL='<svg viewBox="0 0 24 24" aria-hidden="true" style="left:POS%"><path d="M21 15.5v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0v5l-8 5v2l8-2.5v5.5l-2.5 2V22l4-1 4 1v-1.5l-2.5-2V13z"/></svg>';
+const strip=pos=>`<div class="end">${AP[f.from]}<small>${f.from}</small></div><div class="ln">${PL.replace('POS',pos)}</div><div class="end">${AP[f.to]}<small>${f.to}</small></div>`;
+const starTx=n=>'★'.repeat(n)+'☆'.repeat(3-n);
+function menu(){$('mis').innerHTML=F.map((x,j)=>`<button aria-pressed="${j===fi}"><small>${j in S.done?starTx(S.done[j]):'не пройден'}</small>${j+1}. ${x.n}</button>`).join('');
+ [...$('mis').children].forEach((b,j)=>b.onclick=()=>load(j))}
+function load(i){fi=i;S.fi=i;save();f=F[i];log=[];menu();const b=$('mis').children[i];$('mis').scrollLeft=b.offsetLeft-$('mis').offsetLeft-16;$('result').hidden=true;$('play').hidden=false;stage(0)}
+function runway([rw,wd]){const a=wd*Math.PI/180,x=60+48*Math.sin(a),y=60-48*Math.cos(a),x2=60+20*Math.sin(a),y2=60-20*Math.cos(a);
+ return `<svg viewBox="0 0 120 120" role="img" aria-label="Полоса и направление ветра"><circle cx="60" cy="60" r="56" fill="none" stroke="var(--line)" stroke-width="2"/><path d="M60 2v8M60 110v8M2 60h8M110 60h8" stroke="var(--soft)" stroke-width="2"/><g transform="rotate(${rw} 60 60)"><rect x="52" y="16" width="16" height="88" rx="2" fill="#5a6b7c"/><path d="M60 22v76" stroke="#fff" stroke-width="2" stroke-dasharray="8 6"/></g><path d="M${x} ${y}L${x2} ${y2}" stroke="#ff4d2e" stroke-width="5" stroke-linecap="round"/><g transform="translate(${x2} ${y2}) rotate(${wd+180})"><path d="M0-10L9 6H-9z" fill="#ff4d2e"/></g></svg><p class="muted">Серая полоса — ВПП, красная стрелка — ветер. Север сверху.</p>`}
+function stage(i){si=i;marks=new Set();pick=-1;const s=f.st[i];
+ $('where').textContent=(s.t==='g'?'На земле, перед вылетом':'В воздухе, перед посадкой')+(f.st.length>1?` · решение ${i+1} из ${f.st.length}`:'');
+ $('name').textContent=f.n;$('strip').innerHTML=strip(s.pos||4);$('brief').textContent=s.b;
+ $('facts').innerHTML=s.f.map(([a,b])=>`<span>${a}: <b>${b}</b></span>`).join('');
+ $('rwy').hidden=!s.rw;$('rwy').innerHTML=s.rw?runway(s.rw):'';
+ const box=$('reps');box.innerHTML='';
+ s.r.forEach((r,ri)=>{const g=parse(r),d=document.createElement('div');d.className='rep';
+  d.innerHTML=`<h4>${g[0].t} · ${AP[g[1].t]}</h4><div class="code">${g.map((x,gi)=>x?`<button aria-pressed="false" data-g="${gi}">${show(x.t)}</button>`:'<span class="brk"></span>').join('')}</div><div class="dc" aria-live="polite" hidden></div>`;
+  const dc=d.querySelector('.dc');
+  d.querySelectorAll('button').forEach(b=>b.onclick=()=>{const x=g[b.dataset.g],id=ri+':'+b.dataset.g,on=!marks.has(id);on?marks.add(id):marks.delete(id);b.setAttribute('aria-pressed',on);dc.hidden=false;dc.innerHTML=`<b>${show(x.t)}</b> — ${dec(x.t,s.x)}`;count()});
+  box.append(d)});
+ const o=$('opts');o.innerHTML=s.o.map(x=>`<button class="opt" role="radio" aria-checked="false"><b>${x.n}</b>${x.s}</button>`).join('');
+ [...o.children].forEach((b,j)=>b.onclick=()=>{pick=j;[...o.children].forEach((x,k)=>x.setAttribute('aria-checked',k===j));$('ok').disabled=false});
+ $('ok').disabled=true;count()}
+const count=()=>{$('cnt').textContent=marks.size?`Отмечено важных групп: ${marks.size}`:'Пока ни одна группа не отмечена. Без отметок можно получить не больше двух звёзд.'};
+const toTop=el=>el.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});
+$('ok').onclick=()=>{const s=f.st[si],o=s.o[pick];log.push({s,o,marks});if(o.go){stage(si+1);toTop($('play'))}else finish()};
+// Главные группы шага: найдена, если отмечена хотя бы одна из одинаковых по смыслу
+function keysOf({s,marks}){const K=new Map();let extra=0;s.r.forEach((r,ri)=>parse(r).forEach((x,gi)=>{if(!x)return;const on=marks.has(ri+':'+gi);if(!x.k){if(on)extra++;return}
+  const k=K.get(x.k)||{t:[],hit:false};if(!k.t.includes(x.t))k.t.push(x.t);k.hit=k.hit||on;K.set(x.k,k)}));return{list:[...K.values()],extra}}
+const hh=h=>String(Math.floor(h)%24).padStart(2,'0')+':00';
+function timeline(t){const p=h=>100*(h-t.a)/(t.z-t.a),mk=t.m.map((m,i)=>`<u class="${i?'alt':''}" style="left:${p(m[0])}%"></u>`).join(''),lv=[...new Set(t.rows.map(r=>r[3]))].sort();
+ return `<h3 style="font-size:17px">Прогноз по времени (UTC)</h3><div class="tl">${t.rows.map(r=>`<span>${r[0]}</span><div class="bar"><i class="L${r[3]}" style="left:${p(r[1])}%;width:${p(r[2])-p(r[1])}%"></i>${mk}</div>`).join('')}<span></span><div class="ax"><span>${hh(t.a)}</span><span>${hh((t.a+t.z)/2)}</span><span>${hh(t.z)}</span></div></div>
+ <div class="leg">${lv.map(l=>`<span><i class="L${l}"></i>${['можно','внимание','опасно'][l]}</span>`).join('')}${t.m.map((m,i)=>`<span><i class="${i?'m2':'m1'}"></i>${m[1]}</span>`).join('')}</div>`}
+function finish(){const ks=log.map(keysOf),bad=log.some(l=>l.o.v==='b'),meh=log.some(l=>l.o.v==='w');
+ const found=ks.every(k=>k.list.every(x=>x.hit)),many=ks.some(k=>k.extra>4);
+ const stars=bad?0:(meh?1:2)+(found&&!many?1:0);
+ const had=S.done[fi];if(had===undefined||stars>had){S.done[fi]=stars;save()}menu();
+ const V={o:'Верное решение',w:'Безопасно, но не лучшее решение',b:'Опасное решение'};
+ const r=$('result');
+ const left=log.map((l,i)=>{const best=l.s.o.find(x=>x.v==='o');return `<div class="panel"><h3>${log.length>1?`Решение ${i+1}: `:''}${l.o.n}</h3><div class="ev ${l.o.v}"><b>${V[l.o.v]}</b><span>${l.o.r}</span></div>${l.o===best?'':`<p><b>Лучше было:</b> ${best.n}. ${best.s}.</p>`}<p>${l.s.why}</p>${l.s.tl?timeline(l.s.tl):''}</div>`}).join('');
+ const right=log.map((l,i)=>`<div class="panel"><h3>Главное в сводках${log.length>1?` · ${i+1}`:''}</h3><div class="kl">${ks[i].list.map(k=>`<div class="${k.hit?'hit':''}"><b>${k.hit?'Найдено':'Пропущено'}:</b> <code>${k.t.map(show).join(' ')}</code><br>${k.t.map(t=>dec(t,l.s.x)).join(' ')}</div>`).join('')}</div>${ks[i].extra>4?`<p class="muted">Лишних отметок: ${ks[i].extra}. Отмечайте только то, от чего зависит решение.</p>`:''}</div>`).join('');
+ r.innerHTML=`<div class="col"><div class="panel"><span class="where">Разбор рейса</span><h3>${f.n}</h3>
+  <div class="stars" aria-label="${stars} из 3 звёзд">${starTx(stars)}</div>
+  <p>${bad?'Рейс закончился опасно. Прочитайте разбор и попробуйте ещё раз.':stars===3?'Отличная работа, командир: решения верные, и всё главное в сводках найдено.':meh?'Все целы, но было решение лучше.':many?'Решения верные. Третья звезда за точные отметки: лишних групп слишком много.':'Решения верные. Третья звезда за найденные главные группы в сводках.'}</p>
+  <div class="row"><button class="btn main" id="again">Ещё раз</button>${fi<F.length-1?'<button class="btn" id="next">Следующий рейс</button>':''}</div></div>${left}</div>
+  <div class="col">${right}<div class="panel"><h3>Справка для пилота</h3>${f.av.map(k=>`<p style="font-weight:700">${A.BY[k].n}</p>`+A.block(k)).join('')}</div></div>`;
+ $('again').onclick=()=>{load(fi);toTop($('mis'))};if($('next'))$('next').onclick=()=>{load(fi+1);toTop($('mis'))};
+ $('play').hidden=true;r.hidden=false;toTop(r)}
+load(fi);
+try{if('serviceWorker' in navigator&&window.top===window&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+}
+</script>
+</body>
+</html>

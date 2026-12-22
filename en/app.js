@@ -7,7 +7,7 @@ const PAGES=[
  ['phenomena.html','Workshop','<path d="M9 3h6M10 3v6l-5.5 9.5A2 2 0 0 0 6.2 21h11.6a2 2 0 0 0 1.7-2.5L14 9V3"/><path d="M7.5 15h9"/>'],
  ['aviation.html','Pilot','<path d="M21 15.5v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0v5l-8 5v2l8-2.5v5.5l-2.5 2V22l4-1 4 1v-1.5l-2.5-2V13z"/>']];
 const here=(location.pathname.split('/').pop()||'index.html');
-const PILOT=[['route.html','Route flight'],['metar.html','METAR and TAF'],['sounding.html','Vertical profile'],['aviation.html','Reference']];
+const PILOT=[['decision.html','Go or no-go'],['route.html','Route flight'],['metar.html','METAR and TAF'],['sounding.html','Vertical profile'],['aviation.html','Reference']];
 const KONT=[['level2.html','Synoptic chart'],['continents.html','World weather'],['compare.html','Compare continents']];
 // Язык: английские страницы лежат в en/ и собираются скриптом tools/build-en.mjs. Выбор хранится в wf-lang
 const EN=document.documentElement.lang==='en';
@@ -24,6 +24,7 @@ const RST={
  'continents.html':['Continents',['wf-kont'],'the continent tasks and quiz'],
  'compare.html':['Continents',['wf-kont'],'the continent tasks and quiz'],
  'route.html':['route flight',['wf-route'],'your route flight results'],
+ 'decision.html':['Go or no-go',['wf-dec'],'your results in the Go or no-go section'],
  'metar.html':['METAR and TAF',['wf-metar','wf-quiz'],'your METAR and TAF results'],
  'sounding.html':['vertical profile',['wf-snd'],'your vertical profile results']};
 const secReset=()=>{const r=RST[here];if(!r)return null;const d=document.createElement('div');d.className='srst';
@@ -174,6 +175,7 @@ const D=[
  ['kont:smoke','Wildfire smoke',2,'Visibility of a few hundred metres over a huge area, and smoke that lasts for weeks. Ash harms engines, and above the fire there is severe turbulence and the fire’s own storm clouds.','They fly on instruments and choose alternates outside the smoke; only firefighting aircraft fly over large fires.'],
  ['kont:highalt','High terrain',2,'Thin air: engines give less thrust, and take-off and landing runs are longer. Over high mountains there is nowhere to descend quickly to a safe 3 km if cabin pressure is lost.','They limit take-off weight and depart in cooler hours; over Tibet and the Andes they know the emergency descent routes in advance and carry more oxygen.'],
  ['kont:haze','Dust haze',2,'Fine dust hangs in the air for weeks: visibility of 1–5 km and worse, the ground is hard to see from above, and dust erodes engines.','They make instrument approaches and inspect engines and filters more often after flights.'],
+ ['kont:ash','Volcanic ash',3,'Ash melts in the hot section of the engines and can stop them, scratches the windshield and clogs the airspeed sensors. It does not show on weather radar, nor can you see it at night or in cloud.','They watch SIGMETs and ash reports and pass the cloud on the upwind side. If they enter ash, they reduce thrust and turn back.'],
  ['kont:katabatic','Katabatic wind',3,'Hurricane-force wind suddenly rushes off the ice sheet and lifts snow: visibility drops to zero, with severe turbulence near the slopes.','They do not take off or land in a katabatic wind and wait for it to ease.'],
  ['kont:whiteout','Whiteout',3,'The horizon and terrain disappear: the pilot cannot see where the ground is and may hit a snowy slope in a perfectly working aircraft. This is how a DC-10 crashed near Mount Erebus in 1979.','They do not fly visually in a whiteout; they land on instruments or wait.']];
 const BY={};for(const[k,n,l,t,d]of D)BY[k]={k,n,l,t,d,sec:k.split(':')[0]};
