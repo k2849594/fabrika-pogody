@@ -16,6 +16,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   simulator:
+    permissions:
+      contents: write
     # Mac с процессором Intel: у GitHub они свободнее, чем arm64
     runs-on: macos-26-intel
     env:
@@ -42,6 +44,7 @@ jobs:
         timeout-minutes: 12
         run: mobile/scripts/shots.sh mobile/ios/App/build/Build/Products/Debug-iphonesimulator/App.app "$IPHONE" shots/iphone
       - name: Снять экраны iPad
+        if: success() || failure()
         timeout-minutes: 12
         run: mobile/scripts/shots.sh mobile/ios/App/build/Build/Products/Debug-iphonesimulator/App.app "iPad Pro 13-inch (M5)" shots/ipad
       - uses: actions/upload-artifact@v4
@@ -49,6 +52,18 @@ jobs:
         with:
           name: shots
           path: shots
+      # Скриншоты для App Store хранятся в репозитории. Обновляются, когда в сообщении коммита есть [shots]
+      - name: Сохранить скриншоты
+        if: always() && github.event_name == 'push' && contains(github.event.head_commit.message, '[shots]')
+        run: |
+          test -d shots || exit 0
+          mkdir -p mobile/store/shots && cp -R shots/. mobile/store/shots/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add mobile/store/shots
+          git diff --cached --quiet && exit 0
+          git commit -m "Скриншоты приложения из симулятора"
+          git pull --rebase origin "$GITHUB_REF_NAME" && git push origin HEAD:"$GITHUB_REF_NAME"
 
   # Отправка в TestFlight: только вручную и только после настройки секретов (см. mobile/README.md)
   testflight:

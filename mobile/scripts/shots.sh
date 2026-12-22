@@ -17,7 +17,7 @@ P
   xcrun simctl install "$DEV" "$APP"
   xcrun simctl launch "$DEV" $ID
   sleep "${4:-9}"
-  xcrun simctl io "$DEV" screenshot "$OUT/$1.png"
+  xcrun simctl io "$DEV" screenshot --type=jpeg "$OUT/$1.jpg"
 }
 # Первый запуск: новый игрок
 snap 0-first index.html light 25
@@ -25,7 +25,7 @@ snap 0-first index.html light 25
 xcrun simctl terminate "$DEV" $ID || true
 xcrun simctl uninstall "$DEV" $ID
 xcrun simctl install "$DEV" "$APP"
-xcrun simctl spawn "$DEV" defaults write $ID CapacitorStorage.wf-backup "$(cat "$(dirname "$0")/demo-progress.json")"
+xcrun simctl spawn "$DEV" defaults write $ID CapacitorStorage.wf-backup -string "$(cat "$(dirname "$0")/demo-progress.json")"
 snap 1-home index.html light 12
 snap 2-local local.html light
 snap 3-map level2.html light
