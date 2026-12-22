@@ -8,6 +8,18 @@ import {Share} from '@capacitor/share';
 import {SplashScreen} from '@capacitor/splash-screen';
 
 window.WF_APP=true;
+const EN=document.documentElement.lang==='en',LIST=EN&&ORDERS.en||ORDERS.ru;
+const T=EN?{
+ day:'Order of the day · ',title:'App',remind:'Order of the day',note:'Get a new task for the factory once a day',time:'Reminder time',haptic:'Haptics',hapticNote:'Feedback for sliders, buttons and discoveries',
+ share:'Share the game',data:'Privacy and support',page:'../privacy-en.html',name:'Weather Factory',
+ denied:'Notifications are off. Turn them on in Settings under Notifications.',fail:'Could not turn on reminders. Please try again.',
+ text:(n,all)=>`Weather Factory: ${n} of ${all} phenomena discovered. Try building your own thunderstorm!`,url:SITE+'en/'
+}:{
+ day:'Заказ дня · ',title:'Приложение',remind:'Заказ дня',note:'Раз в день присылать новое задание для фабрики',time:'Время напоминания',haptic:'Вибрация',hapticNote:'Отклик на ползунки, кнопки и открытия',
+ share:'Поделиться игрой',data:'Данные и поддержка',page:'privacy.html',name:'Фабрика погоды',
+ denied:'Уведомления запрещены. Включите их в Настройках: «Уведомления», затем «Фабрика погоды».',fail:'Не получилось включить напоминания. Попробуйте ещё раз.',
+ text:(n,all)=>`Фабрика погоды: открыто ${n} из ${all} явлений. Попробуйте собрать свою грозу!`,url:SITE
+};
 const quiet=p=>p.catch(()=>{});
 const isHome=/(^\/?|index\.html)$/.test(location.pathname);
 
@@ -56,9 +68,9 @@ function watchToast(){
  new MutationObserver(()=>{
   if(!t.classList.contains('on')){last='';return}
   const m=t.textContent;if(m===last)return;last=m;
-  if(/Авария/.test(m))buzz(()=>Haptics.notification({type:NotificationType.Error}));
-  else if(/Внимание/.test(m))buzz(()=>Haptics.notification({type:NotificationType.Warning}));
-  else if(/открыт|выполнен|Верно/i.test(m))buzz(()=>Haptics.notification({type:NotificationType.Success}));
+  if(/Авария|crash|accident/i.test(m))buzz(()=>Haptics.notification({type:NotificationType.Error}));
+  else if(/Внимание|attention|warning|caution/i.test(m))buzz(()=>Haptics.notification({type:NotificationType.Warning}));
+  else if(/открыт|выполнен|верно|discover|complete|correct/i.test(m))buzz(()=>Haptics.notification({type:NotificationType.Success}));
  }).observe(t,{attributes:true,attributeFilter:['class'],childList:true});
 }
 
@@ -73,17 +85,17 @@ async function schedule(){
   const at=new Date();at.setDate(at.getDate()+i);at.setHours(h,m,0,0);
   if(at<=new Date())continue;
   // номер дня по местному календарю: заказы идут по очереди и не повторяются подряд
-  const day=Math.round(Date.UTC(at.getFullYear(),at.getMonth(),at.getDate())/864e5),o=ORDERS[day%ORDERS.length];
-  list.push({id:1000+list.length,title:'Заказ дня · '+o.who,body:o.text,schedule:{at},extra:{order:o.id}});
+  const day=Math.round(Date.UTC(at.getFullYear(),at.getMonth(),at.getDate())/864e5),o=LIST[day%LIST.length];
+  list.push({id:1000+list.length,title:T.day+o.who,body:o.text,schedule:{at},extra:{order:o.id}});
  }
  await LocalNotifications.schedule({notifications:list});
 }
 // Нажатие на уведомление открывает уровень 1 с этим заказом
 function openOrder(id){
- if(!ORDERS.some(o=>o.id===id))return;
+ if(!LIST.some(o=>o.id===id))return;
  let s=null;try{s=JSON.parse(localStorage.getItem('wf-v1'))}catch(e){}
  s=s||{};
- const ol=Array.isArray(s.ol)?s.ol:ORDERS.map(o=>o.id);
+ const ol=Array.isArray(s.ol)?s.ol:LIST.map(o=>o.id);
  let oi=Math.min(s.oi||0,ol.length);
  if(s.done&&oi<ol.length)oi++;
  const done=ol.slice(0,oi).filter(x=>x!==id),next=ol.slice(oi).filter(x=>x!==id);
@@ -95,27 +107,27 @@ function openOrder(id){
 // ---------- блок «Приложение» на главной ----------
 function panel(){
  const box=document.getElementById('wfApp');if(!box)return;
- box.innerHTML=`<h2 id="wfAppT">Приложение</h2>
- <label class="wa-row"><span><b>Заказ дня</b><small id="waNote">Раз в день присылать новое задание для фабрики</small></span><input type="checkbox" role="switch" class="wa-sw" id="waRemind"></label>
- <label class="wa-row" id="waTimeRow"><span><b>Время напоминания</b></span><input type="time" id="waTime" required></label>
- <label class="wa-row"><span><b>Вибрация</b><small>Отклик на ползунки, кнопки и открытия</small></span><input type="checkbox" role="switch" class="wa-sw" id="waHaptic"></label>
- <div class="wa-btns"><button type="button" id="waShare">Поделиться игрой</button><a href="privacy.html">Данные и поддержка</a></div>`;
+ box.innerHTML=`<h2 id="wfAppT">${T.title}</h2>
+ <label class="wa-row"><span><b>${T.remind}</b><small id="waNote">${T.note}</small></span><input type="checkbox" role="switch" class="wa-sw" id="waRemind"></label>
+ <label class="wa-row" id="waTimeRow"><span><b>${T.time}</b></span><input type="time" id="waTime" required></label>
+ <label class="wa-row"><span><b>${T.haptic}</b><small>${T.hapticNote}</small></span><input type="checkbox" role="switch" class="wa-sw" id="waHaptic"></label>
+ <div class="wa-btns"><button type="button" id="waShare">${T.share}</button><a href="${T.page}">${T.data}</a></div>`;
  const $=id=>document.getElementById(id),r=$('waRemind'),t=$('waTime'),v=$('waHaptic');
  const draw=()=>{r.checked=cfg.remind;t.value=cfg.time;v.checked=cfg.haptic;$('waTimeRow').hidden=!cfg.remind};
  const note=s=>{$('waNote').textContent=s};
- const apply=async()=>{saveCfg();draw();try{await schedule()}catch(e){cfg.remind=false;saveCfg();draw();note('Не получилось включить напоминания. Попробуйте ещё раз.')}};
+ const apply=async()=>{saveCfg();draw();try{await schedule()}catch(e){cfg.remind=false;saveCfg();draw();note(T.fail)}};
  r.onchange=async()=>{
   if(r.checked){
    const p=await LocalNotifications.requestPermissions().catch(()=>({display:'denied'}));
-   if(p.display!=='granted'){cfg.remind=false;draw();note('Уведомления запрещены. Включите их в Настройках iPhone: «Уведомления», затем «Фабрика погоды».');return}
-   note('Раз в день присылать новое задание для фабрики');
+   if(p.display!=='granted'){cfg.remind=false;draw();note(T.denied);return}
+   note(T.note);
   }
   cfg.remind=r.checked;await apply();
  };
  t.onchange=()=>{if(!t.value){draw();return}cfg.time=t.value;apply()};
  v.onchange=()=>{cfg.haptic=v.checked;saveCfg()};
  $('waShare').onclick=()=>{const n=document.getElementById('pAll').textContent,all=document.getElementById('pTot').textContent;
-  quiet(Share.share({title:'Фабрика погоды',text:`Фабрика погоды: открыто ${n} из ${all} явлений. Попробуйте собрать свою грозу!`,url:SITE}))};
+  quiet(Share.share({title:T.name,text:T.text(n,all),url:T.url}))};
  draw();
 }
 
