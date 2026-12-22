@@ -23,7 +23,7 @@ jobs:
       matrix:
         include:
           - { shots: iphone, device: iPhone 17 Pro Max, wait: 12 }
-          - { shots: ipad, device: iPad Pro 13-inch (M5), wait: 28 }
+          - { shots: ipad, device: iPad Pro 13-inch (M5), wait: 45 }
     # Mac с процессором Intel: у GitHub они свободнее, чем arm64
     runs-on: macos-26-intel
     timeout-minutes: 45

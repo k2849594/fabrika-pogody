@@ -39,15 +39,16 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
 async function restore(){
  try{
   if(!localStorage.getItem(MARK)){
-   const {value}=await Preferences.get({key:COPY});
+   // если настройки не ответили, играем без копии и пробуем в следующий запуск
+   const {value}=await Promise.race([Preferences.get({key:COPY}),new Promise((_,no)=>setTimeout(no,2000))]);
    const saved=value?JSON.parse(value):null;
-   if(saved&&Object.keys(saved).length){
+   if(saved&&Object.keys(saved).length&&!Object.keys(snapshot()).some(k=>/^wf(\d|-(v1|kont|route|metar|quiz|snd))/.test(k))){
     for(const k in saved)rawSet.call(localStorage,k,saved[k]);
     rawSet.call(localStorage,MARK,'1');location.reload();return false;
    }
    rawSet.call(localStorage,MARK,'1');
   }
- }catch(e){}
+ }catch(e){return true}
  ready=true;return true;
 }
 
