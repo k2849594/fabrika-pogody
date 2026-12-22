@@ -12,7 +12,7 @@ const swap=(s,from,to,where)=>{if(!(from instanceof RegExp?from.test(s):s.includ
 // Список файлов берём из офлайн-кэша сайта, чтобы новые страницы попадали в приложение сами
 const list=readFileSync(join(site,'sw.js'),'utf8').match(/const FILES=\[([^\]]+)\]/);
 if(!list)throw new Error('В sw.js не найден список FILES');
-const files=[...new Set([...list[1].matchAll(/'([^']+)'/g)].map(m=>m[1]).filter(f=>f!=='./'&&f!=='manifest.webmanifest').concat('privacy.html','privacy-en.html'))];
+const files=[...new Set([...list[1].matchAll(/'([^']+)'/g)].map(m=>m[1]).filter(f=>!f.endsWith('/')&&f!=='manifest.webmanifest').concat('privacy.html','privacy-en.html'))];
 
 rmSync(www,{recursive:true,force:true});mkdirSync(www,{recursive:true});
 for(const f of files){

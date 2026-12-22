@@ -20,8 +20,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: xcode-27, iphone: iPhone 18 Pro Max }
-          - { os: macos-26, iphone: iPhone 17 Pro Max }
+          - { os: xcode-27, arch: arm64, iphone: iPhone 18 Pro Max }
+          - { os: macos-26, arch: arm64, iphone: iPhone 17 Pro Max }
+          - { os: macos-26-intel, arch: x86_64, iphone: iPhone 17 Pro Max }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
@@ -36,7 +37,7 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator \
-            -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build.log | grep -E "error:|warning: .*App/|BUILD" 
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=${{ matrix.arch }} CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build.log | grep -E "error:|warning: .*App/|BUILD" 
       - name: Снять экраны iPhone
         run: mobile/scripts/shots.sh mobile/ios/App/build/Build/Products/Debug-iphonesimulator/App.app "${{ matrix.iphone }}" shots/iphone
       - name: Снять экраны iPad
