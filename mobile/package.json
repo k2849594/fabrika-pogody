@@ -1,0 +1,29 @@
+{
+  "name": "fabrika-pogody-app",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Приложение «Фабрика погоды» для iPhone и iPad",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "sync": "npm run build && cap sync ios"
+  },
+  "dependencies": {
+    "@capacitor/app": "^9.0.3",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/haptics": "^9.0.0",
+    "@capacitor/ios": "^9.2.0",
+    "@capacitor/local-notifications": "^9.0.1",
+    "@capacitor/preferences": "^9.0.3",
+    "@capacitor/share": "^9.0.3",
+    "@capacitor/splash-screen": "^9.0.3",
+    "@capacitor/status-bar": "^9.0.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.0",
+    "esbuild": "^0.28.2"
+  }
+}

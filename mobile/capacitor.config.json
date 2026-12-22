@@ -1,0 +1,25 @@
+{
+  "appId": "io.github.k2849594.fabrikapogody",
+  "appName": "Фабрика погоды",
+  "webDir": "www",
+  "backgroundColor": "#2f7fd0",
+  "ios": {
+    "contentInset": "never"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchAutoHide": false,
+      "backgroundColor": "#2f7fd0"
+    },
+    "StatusBar": {
+      "style": "DARK"
+    },
+    "LocalNotifications": {
+      "presentationOptions": [
+        "banner",
+        "list",
+        "sound"
+      ]
+    }
+  }
+}
