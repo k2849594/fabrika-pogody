@@ -18,11 +18,15 @@ jobs:
   simulator:
     permissions:
       contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { shots: iphone, device: iPhone 17 Pro Max, wait: 12 }
+          - { shots: ipad, device: iPad Pro 13-inch (M5), wait: 28 }
     # Mac с процессором Intel: у GitHub они свободнее, чем arm64
     runs-on: macos-26-intel
-    env:
-      IPHONE: iPhone 17 Pro Max
-    timeout-minutes: 40
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -40,17 +44,13 @@ jobs:
         run: |
           xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO build
-      - name: Снять экраны iPhone
-        timeout-minutes: 12
-        run: mobile/scripts/shots.sh mobile/ios/App/build/Build/Products/Debug-iphonesimulator/App.app "$IPHONE" shots/iphone
-      - name: Снять экраны iPad
-        if: success() || failure()
-        timeout-minutes: 12
-        run: mobile/scripts/shots.sh mobile/ios/App/build/Build/Products/Debug-iphonesimulator/App.app "iPad Pro 13-inch (M5)" shots/ipad
+      - name: Снять экраны
+        timeout-minutes: 30
+        run: mobile/scripts/shots.sh mobile/ios/App/build/Build/Products/Debug-iphonesimulator/App.app "${{ matrix.device }}" shots/${{ matrix.shots }} ${{ matrix.wait }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: shots
+          name: shots-${{ matrix.shots }}
           path: shots
       # Скриншоты для App Store хранятся в репозитории. Обновляются, когда в сообщении коммита есть [shots]
       - name: Сохранить скриншоты

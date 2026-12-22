@@ -136,6 +136,7 @@ const restored=restore();
 const boot=async()=>{
  if(!await restored)return;
  panel();watchToast();
+ if(location.hash==='#wfApp')document.getElementById('wfApp')?.scrollIntoView();
  quiet(SplashScreen.hide({fadeOutDuration:200}));
  LocalNotifications.addListener('localNotificationActionPerformed',e=>openOrder(e.notification?.extra?.order));
  if(isHome&&cfg.remind)quiet(schedule());

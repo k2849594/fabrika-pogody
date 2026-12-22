@@ -7,7 +7,7 @@ body{-webkit-touch-callout:none}
 .tabbar a,.card,button{touch-action:manipulation}
 /* Содержимое не просвечивает под часами и значком сети */
 body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top);background:var(--bg,#2f7fd0);z-index:7;pointer-events:none}
-@media(min-width:901px){body{padding-top:env(safe-area-inset-top)}.tabbar{top:env(safe-area-inset-top)}}
+@media(min-width:901px){body{padding-top:env(safe-area-inset-top)}.tabbar{top:env(safe-area-inset-top)}.lang{top:calc(env(safe-area-inset-top) + 11px)}}
 
 #wfApp{margin:26px 0 10px;background:var(--panel);color:var(--ink);border-radius:20px;padding:18px}
 #wfApp h2{margin:0 0 6px;color:var(--ink);font:400 22px/1.2 "Russo One",sans-serif}

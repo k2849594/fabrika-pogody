@@ -20,6 +20,8 @@ body{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
 .lang a{min-width:44px;min-height:32px;display:grid;place-items:center;color:#fff;font:700 13px/1 "Golos Text",system-ui,sans-serif;text-decoration:none}
 .lang a[aria-current]{background:#fff;color:#0e1c2b}
 .lang a:focus-visible{outline:3px solid #ff4d2e;outline-offset:-3px}
+/* Отступ под часы уже сделал переключатель языка, второй раз он не нужен */
+@media(max-width:900px){.lang~header,.lang~.wrap{padding-top:10px!important}}
 @media(min-width:901px){
  .lang{position:fixed;z-index:9;top:11px;right:16px;margin:0;border-color:light-dark(#dde5ec,#22364a)}
  .lang a{color:light-dark(#5a6b7c,#9fb0c0)}
